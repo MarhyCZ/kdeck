@@ -20,7 +20,7 @@ struct PhoneLogs: View {
         let problem =
             request.history || !request.sources.isEmpty
             ? nil
-            : logs.sourceProblem(work, covered: space.coverage(in: work.namespace))
+            : logs.sourceProblem(work, covered: space.coverage(for: work))
         PhoneLogPanel(
             space: space, work: work, logs: logs, active: active,
             sourceProblem: problem, reconnect: reconnect
@@ -287,13 +287,14 @@ private struct PhoneLogPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             if height == .compact || type.isAccessibilitySize { entryCount }
             if compact {
-                Text([space.active?.displayName ?? space.connectionName, work.namespace].joined(separator: " / "))
+                Text([space.active?.displayName ?? space.connectionName, work.namespace, work.kind.rawValue].joined(separator: " / "))
                 if !logs.filter.isEmpty { Text("Filter · " + logs.filter) }
             }
             if space.demo || space.stale { PhoneStatus(space: space) }
-            if !space.coverage(in: work.namespace) { Text("Partial Pod data") }
+            if !space.coverage(for: work) { Text("Partial Pod data") }
             if logs.history {
                 Text(scopeLabel + " · " + logs.container.or("All containers")).foregroundStyle(.primary)
+                if work.kind == .statefulSet && logs.scope != "Namespace" { Text(work.historyHint) }
                 if let query = logs.submitted {
                     Text("Local · " + query.start.formatted() + " – " + query.end.formatted())
                 } else {
@@ -318,8 +319,14 @@ private struct PhoneLogPanel: View {
                 if !logs.container.isEmpty && (!logs.pod.isEmpty || logs.limited) {
                     Text("Container · " + logs.container).foregroundStyle(.primary)
                 }
+                if !logs.replacementNotice.isEmpty { Text(logs.replacementNotice) }
                 if let problem = sourceProblem {
                     Text(problem)
+                    if logs.followableReplacement(in: work) != nil {
+                        Button { logs.followReplacement(in: work) } label: {
+                            Text("Follow Replacement").frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                    }
                 }
                 if !logs.errors.isEmpty {
                     DisclosureGroup("Stream issues", isExpanded: $issuesExpanded) {
@@ -350,7 +357,7 @@ private struct PhoneLogPanel: View {
     }
     private var scopeLabel: String {
         switch logs.scope {
-        case "Labels": "Workload labels"
+        case "Labels": work.kind == .statefulSet ? "StatefulSet" : "Workload labels"
         case "Pod": logs.pod.or("One Pod")
         default: "Entire namespace"
         }
@@ -374,11 +381,13 @@ private struct PhoneLogPanel: View {
                                     .joined(separator: " / "))
                         }
                         Picker("Scope", selection: $logs.scope) {
-                            Text("Workload labels").tag("Labels")
+                            Text(work.kind == .statefulSet ? "StatefulSet" : "Workload labels").tag("Labels")
                             Text("One Pod").tag("Pod")
                             Text("Entire namespace").tag("Namespace")
                         }
-                        if logs.scope == "Labels" {
+                        if work.kind == .statefulSet && logs.scope != "Namespace" {
+                            Text(work.historyHint)
+                        } else if logs.scope == "Labels" {
                             Text(
                                 logs.unambiguous(work, space: space)
                                     ? "Shared or changed labels may affect results."

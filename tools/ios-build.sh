@@ -15,7 +15,7 @@ flags=(-disable-sandbox -swift-version 6 -parse-as-library -target "$target" -sd
 swiftc "${flags[@]}" -module-name KdeckKit -emit-module -emit-module-path "$root/KdeckKit.swiftmodule" \
     -emit-library -static -o "$root/libKdeckKit.a" Sources/KdeckKit/*.swift
 swiftc "${flags[@]}" -default-isolation MainActor -module-name KdeckPhone -I "$root" -L "$root" -lKdeckKit \
-    Sources/Kdeck/{Connections,Workspace,Demo,LogModel,GoogleConnect,ActionSheet,MetricHistoryView,NodesView}.swift iOS/App/*.swift -o "$app/kdeck"
+    Sources/Kdeck/{Connections,Workspace,Demo,LogModel,GoogleConnect,ActionSheet,MetricHistoryView,NodesView,StatefulRollouts}.swift iOS/App/*.swift -o "$app/kdeck"
 cp iOS/Info.plist "$app/Info.plist"
 plutil -replace CFBundleIdentifier -string com.michal.kdeck "$app/Info.plist"
 plutil -replace CFBundleExecutable -string kdeck "$app/Info.plist"

@@ -6,6 +6,8 @@ enum SelfTest {
     static func run() async throws {
         let space = Workspace()
         try await verifyGoogle()
+        try await verifyStatefulSets()
+        verifyMixedWorkloads()
         let disconnected = space.commands
         precondition(!disconnected.canChooseNamespaces && !disconnected.canGoBack && !disconnected.canShowLogs)
         space.loading = true
@@ -14,7 +16,7 @@ enum SelfTest {
         space.showDemo()
         precondition(space.commands.canFind && space.commands.canChooseNamespaces && !space.commands.canFilter)
         let w = space.workloads[0]
-        precondition(space.workloads.count == 8 && w.state == .stalled)
+        precondition(space.workloads.count == 11 && w.state == .stalled)
         precondition(w.pods.count == 3 && w.restarts == 12 && w.sets.count == 2)
         print("PASS workload, revision and container relationships")
         space.showingNodes = true
@@ -139,7 +141,7 @@ enum SelfTest {
             CollectionState([worker.raw], version: "1"),
             feed: .init(namespace: "orders", kind: "deployments"), generation: epoch)
         precondition(space.collections.isEmpty && space.logs !== history && space.detailID == nil)
-        precondition(space.workloads.count == 10 && !space.workloads.contains { $0.namespace == "web" })
+        precondition(space.workloads.count == 13 && !space.workloads.contains { $0.namespace == "web" })
         let duplicate = space.workloads.first { $0.name == w.name && $0.namespace == "inventory" }!
         precondition(duplicate.id != w.id && duplicate.pods.count == 2 && duplicate.restarts == 0)
         space.open(duplicate, tab: .logs)
@@ -148,7 +150,7 @@ enum SelfTest {
         precondition(space.logs.submitted?.filter.contains("namespace_name=\"inventory\"") == true)
         precondition(space.selectedWorkload?.id == duplicate.id)
         space.switchScope(.all)
-        precondition(space.workloads.count == 11)
+        precondition(space.workloads.count == 14)
         print("PASS combined namespaces, duplicate names, isolated log queries and stale scope rejection")
 
         verifyActivityScope(pair)
@@ -445,6 +447,103 @@ enum SelfTest {
         logs.sync(replacement, space: space)
         precondition(logs.included.first?.uid == replacement.pods[0].id && !logs.previous)
         print("PASS live source cap, previous-instance restart and same-name Pod replacement")
+    }
+
+    private static func verifyStatefulSets() async throws {
+        let space = Workspace()
+        space.showDemo()
+        let ledger = space.workloads.first { $0.name == "ledger" }!
+        let archive = space.workloads.first { $0.name == "archive" }!
+        precondition(ledger.kind == .statefulSet && ledger.pods.last?.name == "ledger-2")
+        precondition(ledger.pods.last?.claims == ["data-ledger-2"] && ledger.needsAttention)
+        space.kindFilter = .statefulSet
+        precondition(space.scopedWorkloads.count == 3 && space.selectedWorkload == nil && !space.commands.canShowLogs)
+        precondition(space.summary.attention == "1" && space.summary.replicas == "5 of 6")
+        space.status = Rollout.partitioned.rawValue
+        precondition(space.filteredWorkloads.map(\.name) == ["cache"])
+        space.status = "All rollouts"
+        space.filter = "led"
+        space.open(ledger)
+        space.back()
+        precondition(space.selected == ledger.id && space.filteredWorkloads.map(\.id) == [ledger.id])
+        space.clearFilters()
+        space.open(archive, tab: .logs)
+        let history = space.logs
+        history.search(archive, space: space)
+        await history.filtering?.value
+        precondition(history.submitted?.filter.contains("archive-") == true && history.visible.first?.pod == "archive-0")
+        space.open(ledger, tab: .logs)
+        let logs = space.logs
+        logs.sync(ledger, space: space)
+        logs.filter = "timeout"
+        logs.pause()
+        let raw: JSON = .object(["metadata": .object([
+            "name": .string("ledger-2"), "uid": .string("replacement"), "namespace": .string("orders"),
+            "ownerReferences": .array([.object(["controller": .bool(true), "uid": .string(ledger.raw.uid)])])
+        ]), "spec": .object(["containers": .array([.object(["name": .string("api")])])])])
+        let updated = Workload.join([], [], [raw], statefulSets: [ledger.raw])[0]
+        logs.sync(Workload.join([], [], [], statefulSets: [ledger.raw])[0], space: space)
+        precondition(logs.included.isEmpty && !logs.replacementNotice.isEmpty)
+        logs.sync(updated, space: space)
+        precondition(logs.included.first?.uid == "replacement" && logs.filter == "timeout" && logs.tail == .paused)
+        var late = LogBuffer()
+        late.append(.live("timeout", pod: "ledger-2", container: "api", sourceUID: ledger.pods.last!.id))
+        let count = logs.live.rows.count
+        logs.receive(late)
+        precondition(logs.live.rows.count == count)
+        logs.choosePod(ledger.pods.last, container: "api")
+        logs.previous = true
+        logs.sync(ledger, space: space)
+        logs.sync(updated, space: space)
+        precondition(!logs.previous && logs.included.isEmpty && logs.replacement(in: updated)?.id == "replacement")
+        logs.followReplacement(in: updated)
+        precondition(logs.container == "api" && logs.podID == "replacement" && !logs.previous)
+        logs.choosePod(ledger.pods.last, container: "old-init")
+        precondition(logs.sourceProblem(updated, covered: true)?.contains("old-init") == true)
+        logs.followReplacement(in: updated)
+        precondition(logs.container == "old-init" && logs.podID == ledger.pods.last?.id)
+        logs.stop()
+        print("PASS StatefulSet filters, historical ordinal, replacement identity and paused stream")
+
+        let feed = Workspace()
+        feed.api = try API(server: URL(string: "https://example.invalid")!, mock: { _ in
+            throw Issue("No network in tests")
+        })
+        let dep = space.workloads[0]
+        let sameName = try JSON.parse(Data(ledger.raw.pretty.replacingOccurrences(of: "ledger", with: dep.name).utf8))
+        func publish(_ kind: String, _ records: [JSON], denied: Bool = false) {
+            var state = CollectionState(records, version: "2")
+            if denied { state.stale = true; state.warning = "Permission denied" }
+            feed.receive(state, feed: .init(namespace: "default", kind: kind), generation: feed.epoch)
+        }
+        let controller = try JSON.parse(Data(sameName.pretty.replacingOccurrences(of: "orders", with: "default").utf8))
+        let deployment = try JSON.parse(Data(dep.raw.pretty.replacingOccurrences(of: "orders", with: "default").utf8))
+        publish("statefulsets", [controller])
+        publish("deployments", [], denied: true)
+        publish("replicasets", [], denied: true)
+        publish("pods", [])
+        await feed.rebuilding?.value
+        precondition(feed.workloads.count == 1 && feed.stale && feed.partial)
+        let sync = feed.collections[.init(namespace: "default", kind: "statefulsets")]!.updated
+        precondition(feed.lastSync == sync)
+        let stateful = feed.workloads[0]
+        feed.open(stateful)
+        precondition(!feed.stale && feed.coverage(for: stateful) && !feed.commands.canScale && !feed.commands.canRestart)
+        publish("deployments", [deployment])
+        await feed.rebuilding?.value
+        let live = feed.workloads.first { $0.kind == .deployment }!
+        precondition(live.name == stateful.name && live.id != stateful.id)
+        precondition(!feed.partial && feed.lastSync == sync)
+        feed.open(live)
+        precondition(feed.commands.canScale)
+        feed.action = .scale
+        feed.open(stateful)
+        precondition(feed.action == nil && !feed.commands.canScale)
+        publish("statefulsets", [], denied: true)
+        await feed.rebuilding?.value
+        feed.open(live)
+        precondition(!feed.stale && feed.commands.canRestart)
+        print("PASS isolated controller permissions and read-only routing with equal names")
     }
 
     private actor DelayedServer {

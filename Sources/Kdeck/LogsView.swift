@@ -59,6 +59,9 @@ struct LogsView: View {
             } else {
                 if logs.history && !logs.notice.isEmpty { Notice(text: logs.notice) { logs.notice = "" } }
                 if !logs.history && logs.limited { coverage }
+                if !logs.history && !logs.replacementNotice.isEmpty {
+                    Text(logs.replacementNotice).font(.callout).foregroundStyle(.secondary)
+                }
                 if !logs.history && !logs.errors.isEmpty {
                     Notice(text: logs.errorSummary, retry: true) {
                         logs.clearSource()
@@ -173,14 +176,16 @@ struct LogsView: View {
                 Text("·  " + work.namespace).lineLimit(1)
                 Spacer()
                 Picker("Scope", selection: $logs.scope) {
-                    Text("Workload labels").tag("Labels")
+                    Text(work.kind == .statefulSet ? "StatefulSet" : "Workload labels").tag("Labels")
                     Text("One Pod").tag("Pod")
                     Text("Entire namespace").tag("Namespace")
                 }.labelsHidden().frame(width: 172)
                 if logs.scope == "Pod" { podPicker }
             }
             Text(binding.account).font(.caption).foregroundStyle(.secondary)
-            if logs.scope == "Labels" {
+            if work.kind == .statefulSet && logs.scope != "Namespace" {
+                Text(work.historyHint).foregroundStyle(.secondary).font(.callout)
+            } else if logs.scope == "Labels" {
                 let labels = logs.labels(work).map { $0.key + "=" + $0.value }.sorted().joined(separator: ", ")
                 Text(
                     logs.unambiguous(work, space: space)
@@ -220,9 +225,12 @@ struct LogsView: View {
     @ViewBuilder var empty: some View {
         if logs.searching {
             ProgressView("Searching Cloud Logging…")
-        } else if !logs.history, let problem = logs.sourceProblem(work, covered: space.coverage(in: work.namespace)) {
+        } else if !logs.history, let problem = logs.sourceProblem(work, covered: space.coverage(for: work)) {
             VStack(spacing: Space.md) {
                 Text(problem).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if logs.followableReplacement(in: work) != nil {
+                    Button("Follow Replacement") { logs.followReplacement(in: work) }
+                }
                 if !logs.podID.isEmpty || !logs.container.isEmpty {
                     Button("Show All Pods") { logs.choosePod(nil) }
                 }

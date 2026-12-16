@@ -37,10 +37,17 @@ extension Workload {
         return "…" + suffix
     }
 
+    /// Only tint a controller green when its reported replicas and observed Pods agree.
+    public var readinessConfirmed: Bool {
+        ready == desired && pods.count == desired && pods.allSatisfy { $0.ready && !$0.isTerminating }
+    }
+
+    public var eventUIDs: Set<String> { Set([raw.uid] + pods.map(\.id) + sets.map(\.uid)) }
+
     public func matchingPods(revision: String? = nil, search: String = "", attention: Bool = false) -> [Pod] {
         let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return pods.filter { pod in
-            (revision == nil || pod.owner == revision)
+            (revision == nil || (kind == .statefulSet ? pod.revision : pod.owner) == revision)
                 && (!attention || pod.needsAttention)
                 && (term.isEmpty || pod.name.localizedCaseInsensitiveContains(term)
                     || pod.node.localizedCaseInsensitiveContains(term))
@@ -93,10 +100,31 @@ public struct WorkloadEvent: Sendable, Identifiable {
     }
 
     public static func recent(_ rows: [JSON], for work: Workload) -> [Self] {
-        let ids = Set([work.id] + work.pods.map(\.id) + work.sets.map(\.uid))
+        let ids = work.eventUIDs
         return rows.compactMap { row -> Self? in
             guard !row.uid.isEmpty, ids.contains(row.involvedObject["uid"].text) else { return nil }
             return Self(row)
         }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+}
+
+public struct WorkloadSummary: Sendable {
+    public let workloads, replicas, attention, unready: String
+    public let allReady, hasIssues, hasUnready: Bool
+
+    public init(_ rows: [Workload], fresh: Bool, podsAvailable: Bool) {
+        let countsKnown = fresh && !rows.contains { $0.raw.status == .null }
+        let complete = countsKnown && podsAvailable
+        let ready = rows.reduce(0) { $0 + $1.ready }
+        let desired = rows.reduce(0) { $0 + $1.desired }
+        let affected = rows.filter(\.needsAttention).count
+        let failures = rows.reduce(0) { $0 + $1.unready }
+        workloads = fresh ? "\(rows.count)" : "\(rows.count) visible"
+        replicas = countsKnown ? "\(ready) of \(desired)" : "—"
+        attention = complete ? "\(affected)" : (affected == 0 ? "—" : "\(affected)+")
+        unready = complete ? "\(failures)" : "—"
+        allReady = complete && desired > 0 && rows.allSatisfy(\.readinessConfirmed)
+        hasIssues = affected > 0
+        hasUnready = failures > 0
     }
 }

@@ -137,9 +137,11 @@ struct PhoneStatus: View {
                     .accessibilityLabel("Sample data, no cluster connected")
             } else if space.loading && space.workloads.isEmpty {
                 Label("Connecting…", systemImage: "arrow.triangle.2.circlepath")
+            } else if space.partial {
+                Label("Partial workload data", systemImage: "exclamationmark.triangle").foregroundStyle(.primary)
             } else if space.stale {
                 Label("Stale · Waiting for fresh data", systemImage: "clock").foregroundStyle(.primary)
-            } else if let date = space.lastActivity(in: namespace, kind: kind) {
+            } else if let date = namespace == nil ? space.lastSync : space.lastActivity(in: namespace, kind: kind) {
                 HStack(spacing: 4) {
                     Image(systemName: "clock").accessibilityHidden(true)
                     Text("Updated " + date.formatted(date: .omitted, time: .shortened)).monospacedDigit()
@@ -193,14 +195,10 @@ struct PhoneWarnings: View {
 
 struct PhoneWorkloads: View {
     @Bindable var space: Workspace
-    private var results: [Workload] {
-        space.workloads.filter {
-            space.filter.isEmpty || ($0.name + " " + $0.namespace).localizedCaseInsensitiveContains(space.filter)
-        }
-        .sorted(using: space.workloadSort)
-    }
     var body: some View {
-        let deployments = results
+        let rows = space.filteredWorkloads
+        let summary = space.summary
+        let filtering = space.kindFilter != nil || space.status != "All rollouts"
         List {
             Section {
                 Button {
@@ -240,25 +238,43 @@ struct PhoneWorkloads: View {
             Section {
                 if space.loading && space.workloads.isEmpty {
                     ProgressView("Loading workloads…")
-                } else if deployments.isEmpty {
-                    if !space.filter.isEmpty {
-                        ContentUnavailableView.search(text: space.filter)
-                    } else if space.stale {
+                } else if rows.isEmpty {
+                    if space.stale {
                         Text("Check connection details or choose another namespace.")
                     } else {
-                        Text("No Deployments in the selected namespaces.")
+                        if filtering || !space.filter.isEmpty {
+                            ContentUnavailableView {
+                                Label("No matches", systemImage: "line.3.horizontal.decrease.circle")
+                            } actions: { Button("Clear Filters") { space.clearFilters() } }
+                        } else { Text("No workloads in the selected namespaces.") }
                     }
                 }
-                ForEach(deployments) { work in
+                ForEach(rows) { work in
                     Button {
                         space.open(work)
                     } label: {
-                        PhoneWorkloadRow(work: work, covered: space.coverage(in: work.namespace))
+                        PhoneWorkloadRow(work: work, covered: space.coverage(for: work))
                     }.buttonStyle(.plain).accessibilityHint("Show workload details")
+                    .swipeActions {
+                        Button("Show Logs", systemImage: "text.alignleft") { space.open(work, tab: .logs) }.tint(.blue)
+                    }
                 }
             } header: {
-                PhoneSectionHeader(title: "Deployments · \(deployments.count)") {
-                    PhoneStatus(space: space, kind: "deployments")
+                if filtering {
+                    Button {
+                        space.clearFilters()
+                    } label: {
+                        Label((space.kindFilter?.plural ?? "All kinds") + " · " + space.status, systemImage: "xmark.circle")
+                    }.accessibilityHint("Clear workload filters")
+                }
+                PhoneSectionHeader(title: "Workloads · \(rows.count)") {
+                    PhoneStatus(space: space, kind: space.kindFilter?.resource)
+                }
+                if !space.loading && !space.scopedWorkloads.isEmpty {
+                    Text("\(summary.replicas) replicas ready · Needs attention \(summary.attention) · Unready Pods \(summary.unready)")
+                        .font(.footnote).monospacedDigit().textCase(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("Replicas ready \(summary.replicas). Needs attention \(summary.attention). Unready Pods \(summary.unready).")
                 }
             }
         }
@@ -266,6 +282,19 @@ struct PhoneWorkloads: View {
         .searchable(text: $space.filter, prompt: "Workload or namespace")
         .refreshable { space.refresh() }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Filters", systemImage: filtering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") {
+                    Picker("Kind", selection: $space.kindFilter) {
+                        Text("All kinds").tag(nil as WorkloadKind?)
+                        ForEach(WorkloadKind.allCases, id: \.self) { Text($0.plural).tag(Optional($0)) }
+                    }
+                    Picker("Rollout", selection: $space.status) {
+                        Text("All rollouts").tag("All rollouts")
+                        ForEach(Rollout.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) }
+                    }
+                    if filtering || !space.filter.isEmpty { Button("Clear Filters") { space.clearFilters() } }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Connections", systemImage: "ellipsis.circle") {
                     Button("Connect to GKE", systemImage: "cloud") { space.showGoogle = true }
@@ -301,7 +330,7 @@ struct PhoneWorkloadRow: View {
             layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(work.name).font(.headline).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-                    Text(work.namespace).font(.subheadline).foregroundStyle(.secondary)
+                    Text(work.namespace + " · " + work.kind.rawValue).font(.subheadline).foregroundStyle(.secondary)
                     if !covered {
                         Text("Partial Pod data").font(.footnote)
                     } else if work.restarts > 0 {
@@ -339,6 +368,8 @@ struct PhoneRollout: View {
             case .stalled: ("exclamationmark.triangle.fill", .red)
             case .updating: ("arrow.triangle.2.circlepath", .blue)
             case .paused: ("pause.circle.fill", .orange)
+            case .partitioned: ("square.split.2x1", .secondary)
+            case .onDelete: ("hand.raised", .secondary)
             case .zero: ("minus.circle", .secondary)
             case .unknown: ("questionmark.circle", .secondary)
             }

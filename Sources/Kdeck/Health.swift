@@ -14,20 +14,29 @@ struct Health: View {
                     rollout
                     pods
                 }.fixedSize(horizontal: false, vertical: true).gridProbe("condition", area: "health")
-                ResourceUse(space: space, work: work).gridProbe("resources", area: "health")
+                ResourceUse(space: space, work: work)
+                    .id(space.epoch).id(space.coverage(for: work)).id(work.pods.map(\.id))
+                    .gridProbe("resources", area: "health")
                 WorkloadHistory(space: space, work: work).id(work.id)
                     .gridProbe("history", area: "health")
                 DisclosureGroup(isExpanded: $details) {
                     Grid(alignment: .leading, horizontalSpacing: Space.xxl, verticalSpacing: Space.md) {
                         InfoRow("Image", work.images)
-                        InfoRow("Strategy", work.raw.spec.strategy.type.text)
-                        InfoRow("Revision", work.raw.revision)
+                        InfoRow("Strategy", work.strategy)
+                        if work.kind == .statefulSet {
+                            InfoRow("Governing Service", work.raw.spec.serviceName.text.or("—"))
+                            InfoRow("Current revision", work.currentRevision.or("—"))
+                            InfoRow("Update revision", work.updateRevision.or("—"))
+                            if !work.claimTemplates.isEmpty { InfoRow("Claim templates", work.claimTemplates) }
+                        } else {
+                            InfoRow("Revision", work.raw.revision)
+                        }
                         InfoRow("Created", readableTime(work.raw.metadata.creationTimestamp.text))
-                        InfoRow("UID", work.id)
+                        InfoRow("UID", work.raw.uid)
                     }.textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, Space.md)
                 } label: {
-                    Text("Deployment details").font(.headline)
+                    Text(work.kind.rawValue + " details").font(.headline)
                 }
                 .gridProbe("metadata", area: "health")
             }.padding(Space.margin).gridArea("health")
@@ -58,8 +67,10 @@ struct Health: View {
     }
 
     private var pods: some View {
-        let affected = work.pods.filter { !$0.ready }
-        let covered = space.coverage(in: work.namespace)
+        let active = work.pods.filter { !$0.isTerminating }
+        let affected = active.filter { !$0.ready }
+        let terminating = work.pods.count - active.count
+        let covered = space.coverage(for: work)
         return VStack(alignment: .leading, spacing: Space.md) {
             HStack {
                 Label("Pods", systemImage: "cube").font(.headline)
@@ -68,23 +79,35 @@ struct Health: View {
                 Button("Show Logs") { space.open(work, tab: .logs) }.buttonStyle(.link)
             }
             if !covered {
-                Text("Pod status unavailable. Check access to Pods and ReplicaSets.").foregroundStyle(.secondary)
-            } else if work.pods.isEmpty {
-                Text(work.desired == 0 ? "Scaled to zero replicas." : "Waiting for Pods.").foregroundStyle(.secondary)
+                Text("Pod status unavailable. " + work.podAccessHint).foregroundStyle(.secondary)
             } else {
-                HStack {
-                    Label(
-                        affected.isEmpty ? "All Pods are ready" : "\(affected.count) unready",
-                        systemImage: affected.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
-                    )
-                    .foregroundStyle(affected.isEmpty ? Color.green : .orange)
-                    Spacer()
-                    Text(work.restarts == 1 ? "1 restart" : "\(work.restarts) restarts")
-                        .monospacedDigit().foregroundStyle(.secondary)
+                let missing = work.missingReplicas
+                if let missing {
+                    Label(missing, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
                 }
-                ProgressView(value: Double(work.pods.count - affected.count), total: Double(work.pods.count))
-                    .progressViewStyle(.linear).tint(.green)
-                    .accessibilityLabel("Ready Pods")
+                if terminating > 0 {
+                    Label("\(terminating) terminating", systemImage: "minus.circle").foregroundStyle(.secondary)
+                }
+                if active.isEmpty && missing == nil {
+                    Text(work.desired == 0 && terminating == 0 ? "Scaled to zero replicas." : "No active Pods.")
+                        .foregroundStyle(.secondary)
+                } else if !active.isEmpty {
+                    let healthy = affected.isEmpty && terminating == 0 && missing == nil
+                    HStack {
+                        if healthy {
+                            Label("All Pods are ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else if !affected.isEmpty {
+                            Label("\(affected.count) unready", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                        Spacer(minLength: 0)
+                        Text(work.restarts == 1 ? "1 restart" : "\(work.restarts) restarts")
+                            .monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    ProgressView(value: Double(active.count - affected.count), total: Double(active.count))
+                        .progressViewStyle(.linear).tint(healthy ? .green : .secondary)
+                        .accessibilityLabel("Ready active Pods")
+                }
                 if let p = affected.first {
                     Button {
                         space.open(work, tab: .pods, pod: p)
@@ -96,8 +119,8 @@ struct Health: View {
                             Image(systemName: "chevron.right").font(.caption)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).pointerStyle(.link).help("Inspect " + p.name)
-                } else {
-                    Text("\(work.pods.count) of \(work.pods.count) ready").foregroundStyle(.secondary)
+                } else if !active.isEmpty {
+                    Text("\(active.count) of \(active.count) active Pods ready").foregroundStyle(.secondary)
                 }
             }
         }.healthPanel()
@@ -147,17 +170,18 @@ private struct ResourceUse: View {
                 Label(notice, systemImage: "chart.bar").foregroundStyle(.secondary).healthPanel()
             }
         }
-        .task(id: work.pods.map(\.id)) {
-            usage = nil
-            hovered = nil
+        .task {
+            guard space.coverage(for: work) else {
+                notice = "Waiting for fresh Pod data."
+                return
+            }
             guard !work.pods.isEmpty else {
-                notice =
-                    space.coverage(in: work.namespace) ? "No active Pods to measure." : "Pod ownership unavailable."
+                notice = "No active Pods to measure."
                 return
             }
             notice = "Checking resource metrics…"
             if space.demo {
-                usage = Self.sample(work.pods)
+                usage = Demo.usage(work.pods)
                 return
             }
             guard let api = space.api else { return }
@@ -183,19 +207,7 @@ private struct ResourceUse: View {
         return Usage(result.0, pods: work.pods)
     }
 
-    private static func sample(_ pods: [Pod]) -> Usage {
-        let rows: [JSON] = pods.enumerated().map { index, pod in
-            let values: JSON = .object([
-                "cpu": .string("\(36 + (index * 67) % 120)m"),
-                "memory": .string("\(96 + (index * 41) % 90)Mi"),
-            ])
-            return .object([
-                "metadata": .object(["name": .string(pod.name)]),
-                "containers": .array([.object(["usage": values])]),
-            ])
-        }
-        return Usage(rows, pods: pods)
-    }
+
 }
 
 private struct PodChart: View {

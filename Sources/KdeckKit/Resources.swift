@@ -97,6 +97,8 @@ public enum Namespaces {
 public enum Rollout: String, Sendable, CaseIterable {
     case stalled = "Stalled"
     case updating = "Updating"
+    case partitioned = "Partitioned"
+    case onDelete = "OnDelete"
     case paused = "Paused"
     case zero = "Scaled to Zero"
     case complete = "Complete"
@@ -125,6 +127,9 @@ public struct Container: Identifiable, Hashable, Sendable {
 
 public struct Pod: Identifiable, Sendable {
     public let id, name, owner, node, phase, created: String
+    public let revision: String
+    public let readinessReason: String
+    public let claims: [String]
     public let containers: [Container]
     public let ready: Bool
     public let isTerminating: Bool
@@ -132,17 +137,21 @@ public struct Pod: Identifiable, Sendable {
     public var restarts: Int { containers.reduce(0) { $0 + $1.restarts } }
     public var reason: String {
         containers.first { !$0.ready && !["Running", "Completed"].contains($0.state) }?.state
-            ?? (ready ? "Ready" : phase.or("Pending"))
+            ?? (ready ? "Ready" : readinessReason.or(phase == "Running" ? "Running · Unready" : phase.or("Pending")))
     }
     public init(_ raw: JSON) {
         id = raw.uid
         owner = raw.owner
+        revision = raw.metadata.labels["controller-revision-hash"].text
+        claims = raw.spec.volumes.list.map { $0.persistentVolumeClaim.claimName.text }.filter { !$0.isEmpty }
         name = raw.title
         node = raw.spec.nodeName.text
         phase = raw.status.phase.text
         created = raw.metadata.creationTimestamp.text
         isTerminating = !raw.metadata.deletionTimestamp.text.isEmpty
-        ready = raw.status.conditions.list.contains { $0.type.text == "Ready" && $0.status.text == "True" }
+        let condition = raw.status.conditions.list.first { $0.type.text == "Ready" }
+        ready = condition?.status.text == "True"
+        readinessReason = condition?.reason.text ?? ""
         let statuses = raw.status.containerStatuses.list + raw.status.initContainerStatuses.list
         containers = [false, true].flatMap { initial in
             (initial ? raw.spec.initContainers : raw.spec.containers).list.map { item in
@@ -156,18 +165,35 @@ public struct Workload: Identifiable, Sendable {
     public let raw: JSON
     public let sets: [JSON]
     public let pods: [Pod]
-    public var id: String { raw.uid }
-    public var name: String { raw.title }
-    public var namespace: String { raw.ns }
-    public var restartable: Bool { desired > 0 && !raw.spec.paused.yes }
-    public var desired: Int { raw.spec.replicas == .null ? 1 : raw.spec.replicas.int }
-    public var ready: Int { raw.status.readyReplicas.int }
-    public var restarts: Int { pods.reduce(0) { $0 + $1.restarts } }
-    public var images: String { raw.imageNames }
+    public let kind: WorkloadKind
+    public let id: String
+    public let name, namespace, images: String
+    public let desired, ready, restarts: Int
+    public let conflictingPods: Set<String>
+    public private(set) var state = Rollout.unknown
+
+    private init(raw: JSON, sets: [JSON], pods: [Pod], kind: WorkloadKind, conflicts: Set<String> = []) {
+        self.raw = raw
+        self.sets = sets
+        self.pods = pods
+        self.kind = kind
+        self.name = raw.title
+        self.namespace = raw.ns
+        self.id = kind.rawValue + "/" + namespace + "/" + raw.uid
+        self.images = raw.imageNames
+        self.desired = raw.spec.replicas == .null ? 1 : raw.spec.replicas.int
+        self.ready = raw.status.readyReplicas.int
+        self.restarts = pods.reduce(0) { $0 + $1.restarts }
+        self.conflictingPods = conflicts
+        // Compute once per inventory rebuild, never inside each comparison when sorting the table.
+        self.state = rolloutState
+    }
+    public var restartable: Bool { kind == .deployment && desired > 0 && !raw.spec.paused.yes }
     public var progress: JSON { raw.status.conditions.list.first { $0.type.text == "Progressing" } ?? .null }
-    public var state: Rollout {
+    private var rolloutState: Rollout {
         let s = raw.status
         if s == .null { return .unknown }
+        if kind == .statefulSet { return statefulRollout }
         if raw.spec.paused.yes { return .paused }
         if s.observedGeneration.int < raw.metadata.generation.int { return .updating }
         if desired == 0 {
@@ -181,17 +207,43 @@ public struct Workload: Identifiable, Sendable {
     public var reason: String {
         if raw.status.observedGeneration.int < raw.metadata.generation.int { return "Waiting for the controller" }
         if state == .zero { return "No replicas requested" }
+        if kind == .statefulSet { return statefulReason }
         return progress.message.text.or(progress.reason.text).or(state.rawValue)
     }
-    public static func join(_ deployments: [JSON], _ replicas: [JSON], _ pods: [JSON]) -> [Self] {
+    public static func join(
+        _ deployments: [JSON], _ replicas: [JSON], _ pods: [JSON], statefulSets: [JSON] = []
+    ) -> [Self] {
         let byDeployment = Dictionary(grouping: replicas, by: \.owner)
-        let bySet = Dictionary(grouping: pods, by: \.owner)
-        return deployments.filter { !$0.uid.isEmpty }.map { deployment in
+        let bySet = Dictionary(grouping: pods.filter { !$0.uid.isEmpty }, by: \.owner)
+        // Index only names that can collide with an ordinal. Never use a name to establish ownership.
+        var candidates = [String: [JSON]]()
+        if !statefulSets.isEmpty {
+            for pod in pods {
+                guard let dash = pod.title.lastIndex(of: "-"), Int(pod.title[pod.title.index(after: dash)...]) != nil
+                else { continue }
+                candidates[pod.ns + "/" + pod.title[..<dash], default: []].append(pod)
+            }
+        }
+        let stateful = statefulSets.filter {
+            !$0.uid.isEmpty && ($0.kind.text.isEmpty || $0.kind.text == "StatefulSet")
+        }.map { set in
+            let owned = (bySet[set.uid] ?? []).filter { $0.ns == set.ns }
+            let conflicts = (candidates[set.ns + "/" + set.title] ?? []).filter { $0.owner != set.uid }
+            return Self(
+                raw: set, sets: [],
+                pods: owned.map(Pod.init).sorted {
+                    $0.name.compare($1.name, options: .numeric) == .orderedAscending
+                }, kind: .statefulSet, conflicts: Set(conflicts.map(\.title)))
+        }
+        return deployments.filter { !$0.uid.isEmpty && ($0.kind.text.isEmpty || $0.kind.text == "Deployment") }.map {
+            deployment in
             let sets = (byDeployment[deployment.uid] ?? []).filter { $0.ns == deployment.ns && !$0.uid.isEmpty }
                 .sorted { Int($0.revision) ?? 0 > Int($1.revision) ?? 0 }
             let children = sets.flatMap { bySet[$0.uid] ?? [] }.filter { $0.ns == deployment.ns }
-            return Self(raw: deployment, sets: sets, pods: children.map(Pod.init).sorted { $0.name < $1.name })
-        }
+            return Self(
+                raw: deployment, sets: sets, pods: children.map(Pod.init).sorted { $0.name < $1.name },
+                kind: .deployment)
+        } + stateful
     }
 }
 extension String {

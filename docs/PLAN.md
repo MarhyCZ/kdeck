@@ -4,7 +4,7 @@
 
 [Brief](BRIEF.md) · [Build order and acceptance tests](STORIES.md) · [ECS screen map](screens/INDEX.md) · [Terms](GLOSSARY.md) · [Client comparison](research/kubernetes-clients.md) · [API evidence](research/kubernetes-and-gke.md)
 
-**Next proposal after M6.** [Show StatefulSets alongside Deployments](#m7--statefulsets-in-workloads) on Mac and iPhone, then cover DaemonSets and batch runs. The current build lists Deployments only.
+**M7 is in verification.** [StatefulSets and Deployments](#m7--statefulsets-in-workloads) share Workloads on Mac and iPhone. See the [verification notes](VERIFICATION.md) for remaining live checks. DaemonSets and batch runs are next.
 
 ## Two incidents define the product
 
@@ -55,7 +55,7 @@ Keep the same route and data. A two-line workload row replaces the Mac table. Ea
 | **M4 · First follow-up** · S-021–023 | Sign in with Google inside kdeck, select a project and cluster and reconnect without a CLI. | A clean Mac with no Google tooling reaches both the workload and its history. Existing kubeconfig connections still work. |
 | **M5 · iOS** · S-024–026 | Check the same scope, open logs and perform reviewed actions from a phone. | Repeat both incidents on a physical device. Test VPN loss, backgrounding, token refresh and duplicate names. |
 | **M6 · Resource monitoring** · S-027 | Inspect nodes, current readings and GKE CPU and memory history. | Compare one node and one workload against the same cloud interval. [Verification so far](VERIFICATION.md). |
-| **M7 · StatefulSets** · S-028–034 · Proposed | Find a StatefulSet in Workloads, diagnose an individual replica and check its logs and usage. | Trace an unready Pod through replacement. Distinguish an intentional partial rollout. Recover historical output at zero replicas. |
+| **M7 · StatefulSets** · S-028–034 · In verification | Find a StatefulSet in Workloads, diagnose an individual replica and check its logs and usage. | Trace an unready Pod through replacement. Distinguish an intentional partial rollout. Recover historical output at zero replicas. |
 | **M8 · DaemonSets** · S-035–036 · Proposed | See which eligible nodes have ready Pods and investigate a gap. | Explain 8 of 9 ready on a 12-node cluster. Reach the affected Pod even without cluster-wide node access. |
 | **M9 · Jobs and CronJobs** · S-037–039 · Proposed | Inspect one-off and scheduled runs without filling the main list with completed Jobs. | Open a failed run, find the failed attempt’s output and return to the same schedule. |
 
@@ -77,7 +77,7 @@ The cluster and logging backend own the data. Use local preferences for trusted 
 1. **Start with the selected kubeconfig.** Offer the default file and an explicit file picker. Honor an available KUBECONFIG file list and documented merge precedence. Resolve certificate paths relative to their source file. Do not edit the file or change the global current context. Only contact the chosen context.
 2. **Make trust explicit.** Preview the server, identity source, external files and helper before use. Validate TLS and hostname. Support bearer tokens and client certificates first, plus the known GKE credential helper after approval. Resolve an approved executable and arguments without a shell. Reject arbitrary commands, environment overrides and unsafe TLS bypass. Reconfirm material changes.
 3. **Keep Google access separate.** Use the trusted GKE plugin for the cluster. For History, confirm a Google CLI account, project, location and cluster, and obtain a short-lived access token for that account. Record any account mismatch explicitly. Never forward a Kubernetes credential to Logging. Distinguish missing tools, expired login, private network, Kubernetes permissions and Logging IAM.
-4. **Keep access narrow.** Request read access for Deployments, ReplicaSets, Pods and Pod logs in each selected namespace. Treat namespace listing, events, metrics, access reviews and autoscaler discovery as independent capabilities. Allow a typed namespace when listing is forbidden. Scope a cloud query separately since Logging access can extend beyond Kubernetes permissions.
+4. **Keep access narrow.** Request read access for Deployments, StatefulSets, ReplicaSets, Pods and Pod logs in each selected namespace. Request ControllerRevisions on demand. Treat namespace listing, events, metrics, access reviews and autoscaler discovery as independent capabilities. Allow a typed namespace when listing is forbidden. Scope a cloud query separately since Logging access can extend beyond Kubernetes permissions.
 5. **Add Google sign-in and discovery in M4.** Use native Google authorization with the system browser, request the required scopes in context and offer manual project ID if discovery is restricted. Resolve the cluster endpoint and CA using the GKE API. Store revocable tokens securely. Preserve the same views, connection model and actions.
 6. **Keep the phone independent.** Drill down from connection → workloads → workload → logs. Replace columns with a status line and a source disclosure. Show the selected target on confirmation sheets. Resume with fresh permissions and a new watch. A private endpoint still needs a route such as a VPN. A Mac-only local endpoint stays unavailable on the phone unless separately reachable.
 
@@ -107,7 +107,7 @@ These targets still need measurement. Record the Mac model, build, data volume a
 
 ## M7 · StatefulSets in Workloads
 
-**Why they are missing.** The original ECS service workflow mapped well to a Deployment. The [workspace](../Sources/Kdeck/Workspace.swift) watches Deployments, ReplicaSets and Pods. The [join](../Sources/KdeckKit/Resources.swift) starts every row at a Deployment and follows ReplicaSets to Pods. The [history target](../Sources/KdeckKit/ResourceMetrics.swift) also assumes ReplicaSets, and the [change review](../Sources/KdeckKit/Actions.swift) builds Deployment URLs. A StatefulSet owns Pods directly and tracks revisions differently. No change to a filter or Google account can add those rows today.
+**Controller relationships.** The [workspace](../Sources/Kdeck/Workspace.swift) watches each kind independently. The [join](../Sources/KdeckKit/Resources.swift) follows Deployment → ReplicaSet → Pod and StatefulSet → Pod. The [history target](../Sources/KdeckKit/ResourceMetrics.swift) preserves these separate scopes. [Change review](../Sources/KdeckKit/Actions.swift) rejects a StatefulSet before sending a request.
 
 **One list by default.** Keep the existing Workloads entry point, namespace selection, one-click Health and direct Logs action. Put the kind next to the namespace on the second line. Add **All kinds** beside the rollout filter on Mac and in Filters on iPhone. Preserve the five detail tabs. Use compact summaries with counts for the selected namespaces and kind. Search and rollout filters change the visible count. For example, this fictional namespace has two controllers with the same name.
 

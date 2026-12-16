@@ -12,7 +12,7 @@ struct PhoneDetail: View {
     @State private var podSearch = ""
     @State private var attentionOnly = false
     private var context: String {
-        [space.active?.displayName ?? space.connectionName, work.namespace].joined(separator: " / ")
+        [space.active?.displayName ?? space.connectionName, work.namespace, work.kind.rawValue].joined(separator: " / ")
     }
 
     var body: some View {
@@ -44,10 +44,14 @@ struct PhoneDetail: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Actions") {
+                    if work.kind == .statefulSet {
+                        Text("StatefulSets are read-only.")
+                    } else {
                     Button("Restart Rollout…", systemImage: "arrow.clockwise") { space.action = .restart }
                         .disabled(!space.commands.canRestart || !active)
                     Button("Scale…", systemImage: "plus.forwardslash.minus") { space.action = .scale }
                         .disabled(!space.commands.canScale || !active)
+                    }
                     if space.demo {
                         Text("Sample data is read-only.")
                     } else {
@@ -58,7 +62,7 @@ struct PhoneDetail: View {
         }
     }
 
-    private var covered: Bool { space.coverage(in: work.namespace) }
+    private var covered: Bool { space.coverage(for: work) }
     private var identity: some View {
         let layout =
             type.isAccessibilitySize
@@ -89,7 +93,7 @@ struct PhoneDetail: View {
                         if space.stale { PhoneStatus(space: space) }
                         if !covered {
                             Label(
-                                "Pod and ReplicaSet data may be incomplete.",
+                                work.podAccessHint,
                                 systemImage: "exclamationmark.triangle"
                             )
                             .font(.footnote).foregroundStyle(.primary)
@@ -100,10 +104,18 @@ struct PhoneDetail: View {
                 switch page {
                 case .health: health
                 case .pods: pods
-                case .rollouts: revisions
+                case .rollouts:
+                    if work.kind == .statefulSet {
+                        StatefulRollouts(space: space, work: work, active: active && space.page == .rollouts) { name in
+                            podSearch = ""
+                            attentionOnly = false
+                            revision = name
+                            space.switchPage(.pods)
+                        }
+                    } else { revisions }
                 case .events:
                     PhoneEvents(space: space, work: work, active: active && space.page == .events)
-                        .id(space.epoch)
+                        .id(work.eventUIDs).id(space.epoch)
                 case .logs: EmptyView()
                 }
             }
@@ -117,7 +129,7 @@ struct PhoneDetail: View {
 
     private func header(_ title: String, kind: String? = nil) -> some View {
         PhoneSectionHeader(title: title) {
-            if !space.stale { PhoneStatus(space: space, namespace: work.namespace, kind: kind) }
+            if !space.stale { PhoneStatus(space: space, namespace: work.namespace, kind: kind ?? work.kind.resource) }
         }
     }
 
@@ -155,6 +167,9 @@ struct PhoneDetail: View {
     @ViewBuilder private var health: some View {
         Section {
             rolloutSummary
+            if covered, let missing = work.missingReplicas {
+                Label(missing, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
             Group {
                 let columns = type.isAccessibilitySize ? 1 : type >= .xLarge ? 2 : 4
                 LazyVGrid(
@@ -192,11 +207,16 @@ struct PhoneDetail: View {
         Section {
             WorkloadHistory(space: space, work: work, active: active && space.page == .health)
         }
-        Section("Deployment") {
+        Section(work.kind.rawValue) {
             LabeledContent("Name", value: work.name).textSelection(.enabled)
             LabeledContent("Cluster / Namespace", value: context).textSelection(.enabled)
-            LabeledContent("Strategy", value: work.raw.spec.strategy.type.text.or("—"))
-            LabeledContent("Revision", value: work.raw.revision.or("—"))
+            LabeledContent("Strategy", value: work.strategy.or("—"))
+            if work.kind == .statefulSet {
+                LabeledContent("Governing Service", value: work.raw.spec.serviceName.text.or("—"))
+                if !work.claimTemplates.isEmpty { LabeledContent("Claim templates", value: work.claimTemplates) }
+            } else {
+                LabeledContent("Revision", value: work.raw.revision.or("—"))
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Images").font(.subheadline).foregroundStyle(.secondary)
                 Text(work.images).font(.footnote.monospaced()).textSelection(.enabled)
@@ -230,7 +250,7 @@ struct PhoneDetail: View {
         let terminating = items.filter(\.isTerminating).count
         Section {
             if let revision {
-                let number = work.sets.first { $0.uid == revision }?.revision
+                let number = work.kind == .statefulSet ? revision : work.sets.first { $0.uid == revision }?.revision
                 Button("Revision \(number ?? "removed") · Show All Pods", systemImage: "xmark.circle") {
                     podSearch = ""
                     attentionOnly = false
@@ -461,10 +481,13 @@ private struct PhonePodRow: View {
             LabeledContent("Pod status", value: pod.isTerminating ? "Terminating" : pod.reason)
             Text(pod.name).textSelection(.enabled)
             LabeledContent("Node", value: pod.node.or("Unassigned")).textSelection(.enabled)
+            if !pod.revision.isEmpty { LabeledContent("Revision", value: pod.revision).textSelection(.enabled) }
+            if !pod.claims.isEmpty { LabeledContent("Claims", value: pod.claims.joined(separator: ", ")).textSelection(.enabled) }
             ForEach(pod.containers) { c in
                 Divider()
                 Text(c.name + (c.isInit ? " · Init" : "") + " · " + c.state).fontWeight(.medium)
                 Text(c.image).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                if !c.exit.isEmpty { LabeledContent("Last exit", value: c.exit) }
                 if c.restarts > 0 {
                     PhoneRestarts(count: c.restarts)
                 }
@@ -498,6 +521,10 @@ private struct PhoneResources: View {
     let active: Bool
     let covered: Bool
     @Environment(\.dynamicTypeSize) private var type
+    private struct Poll: Equatable {
+        let enabled: Bool
+        let replicas: [String]
+    }
     private struct Sample: Identifiable {
         let id = UUID()
         let usage: Usage
@@ -511,7 +538,8 @@ private struct PhoneResources: View {
         let canPoll = active && covered && !work.pods.isEmpty && !space.demo
         Section("Resource use") {
             if space.demo {
-                Text("Resource metrics are unavailable in Sample Cluster.")
+                if work.pods.isEmpty { Text("No Pods to measure.") }
+                else { charts(Sample(usage: Demo.usage(work.pods), podCount: work.pods.count)) }
             } else if !active || !covered {
                 Text("Waiting for fresh Pod data.")
             } else if work.pods.isEmpty {
@@ -536,7 +564,8 @@ private struct PhoneResources: View {
         .sheet(item: $displayed) { captured in
             PhoneUsageList(usage: captured.usage, podCount: captured.podCount)
         }
-        .task(id: canPoll) {
+        .task(id: Poll(enabled: canPoll, replicas: work.kind == .statefulSet ? work.pods.map(\.id) : [])) {
+            if work.kind == .statefulSet { sample = nil }
             guard canPoll, let api = space.api else {
                 sample = nil
                 problem = ""

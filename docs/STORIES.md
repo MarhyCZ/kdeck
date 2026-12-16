@@ -1,6 +1,6 @@
 # kdeck backlog
 
-Build in dependency order. Mac v1 ends at M3. M4 adds native Google sign-in, M5 covers iPhone and M6 adds resource monitoring. M1–M6 are implemented and in verification. [M7–M9](PLAN.md#delivery-sequence) are proposed for both clients. See [verification notes](VERIFICATION.md) for what has run and what needs live access. [unit] checks deterministic logic, [self] drives the app against fixtures, [snap] compares light and dark states and [manual] requires a person or authorized test environment.
+Build in dependency order. Mac v1 ends at M3. M4 adds native Google sign-in, M5 covers iPhone and M6 adds resource monitoring. M1–M7 are implemented and in verification. [M8–M9](PLAN.md#delivery-sequence) are proposed for both clients. See [verification notes](VERIFICATION.md) for what has run and what needs live access. [unit] checks deterministic logic, [self] drives the app against fixtures, [snap] compares light and dark states and [manual] requires a person or authorized test environment.
 
 Use synthetic data for snapshots. Include two contexts with the same workload name, a denied namespace list, a stalled rollout, old and new ReplicaSets, a restarting container and a scaled-to-zero worker with retained logs. Never seed from private screenshots. Apply the [release checks](PLAN.md#how-to-measure-snappy) and [command map](screens/INDEX.md#command-map) throughout.
 
@@ -441,7 +441,10 @@ Acceptance:
 - [self] With both kinds named ledger, select the StatefulSet. Menus, keyboard, phone actions and direct review calls cannot issue a restart or scale. Switching kinds invalidates a pending review. Deployment actions still pass S-019 and S-020.
 - [snap] Show the name followed by namespace and kind, with one-click or one-tap access to Health and Logs. Keep long names distinct on a narrow Mac and at large text sizes on iPhone.
 
-Status: todo
+UX:
+- Open Workloads → choose a named row for Health or its Logs action → Back. Keep namespace and kind together in each row. Announce both and identify unavailable kinds inline. StatefulSets are read-only.
+
+Status: implemented, pending live verification
 
 ### S-029 Filter Workloads by kind
 
@@ -455,7 +458,10 @@ Acceptance:
 - [snap] Show Workloads, Replicas ready, Needs attention and Unready Pods. Distinguish no matches, no resources and restricted access. Keep the kind picker reachable by keyboard and VoiceOver.
 - [manual] Repeat the [responsiveness checks](PLAN.md#how-to-measure-snappy) with 1,000 mixed rows, including a delayed controller response. A slow watch or history request must leave tab switches responsive.
 
-Status: todo
+UX:
+- Use the inline All kinds picker on Mac or Filters on iPhone. Combine it with rollout and text search. Clear filters from an empty result. Preserve the selection on Back and expose the filter names to VoiceOver.
+
+Status: implemented, pending live verification
 
 ### S-030 Diagnose an unready StatefulSet replica
 
@@ -468,7 +474,10 @@ Acceptance:
 - [self] Show current readiness, restart reason, node, container image, referenced claims and current CPU and memory where available. Limit events to the set and owned Pods by UID. Replacing ledger-2 drops its old live details.
 - [snap] Keep health usable when metrics or events are denied. Show the governing Service name and claim references from the spec without asserting storage or database health.
 
-Status: todo
+UX:
+- From Health, open Pods to inspect one replica. Show missing numbers only with complete Pod coverage. Keep the node, claims and last exit selectable beside container details.
+
+Status: implemented, pending live verification
 
 ### S-031 Explain a StatefulSet rollout
 
@@ -482,7 +491,10 @@ Acceptance:
 - [self] Open a revision to see its Pods. Fetch retained ControllerRevisions only on demand and verify the owner. Missing access or pruned history preserves current status and never displays an empty ReplicaSet list.
 - [snap] Show the update strategy, partition when present and which ordinals still have the older revision. Keep the same five tabs and avoid adding any Pod deletion control.
 
-Status: todo
+UX:
+- Open Rollouts → choose a revision → Show All Pods to clear. Explain manual and partitioned updates alongside readiness. Show the current evidence and a retry inline if history fails.
+
+Status: implemented, pending live verification
 
 ### S-032 Follow a StatefulSet through Pod replacement
 
@@ -495,7 +507,10 @@ Acceptance:
 - [self] A single-Pod selection reports replacement and offers the new Pod explicitly. Reset Previous on source change. Previous refers only to the earlier container instance within one Pod.
 - [manual] Repeat on a disposable cluster without Google access. Confirm the direct Logs action, filtered live updates and a visible reconnect gap on both clients.
 
-Status: todo
+UX:
+- Follow All Pods or choose one Pod. If its identity changes, explain the interruption inline and offer the replacement explicitly. Preserve live filtering and pause.
+
+Status: implemented, pending live verification
 
 ### S-033 Search retained StatefulSet logs
 
@@ -508,7 +523,10 @@ Acceptance:
 - [self] Show when the search uses Pod names and may span replacements. If scope is ambiguous, offer an explicit narrower search. Never silently search a whole namespace. Preserve bounds during pagination and drop late results after selection changes.
 - [manual] On test GKE, find a known line after scale-to-zero and relaunch. Check a similarly named sibling, a recreated set and denied Logging access. Live remains usable when Pods return.
 
-Status: todo
+UX:
+- Choose History → Workload → Search. Describe name reuse and time bounds above the results. Keep permission failures and the narrower Pod option in the same view.
+
+Status: implemented, pending live verification
 
 ### S-034 Compare usage across StatefulSet replicas
 
@@ -521,7 +539,10 @@ Acceptance:
 - [self] Keep name-based history distinct from current Pod identity. Show reporting coverage and gaps. Missing limits, denied history or a slow provider leave current readings and navigation usable. Cancel obsolete queries on scope change.
 - [manual] Compare set totals and a single ordinal against Cloud Monitoring over the same GKE interval on Mac and iPhone. Repeat the M6 Deployment and node comparisons for regression coverage.
 
-Status: todo
+UX:
+- Expand Usage history in Health and select an ordinal or All Pods. Show replacement scope, units, reporting gaps and retry inline. The compact layout preserves long source names.
+
+Status: implemented, pending live verification
 
 ## M8 · DaemonSets on eligible nodes
 

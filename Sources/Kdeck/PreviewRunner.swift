@@ -57,6 +57,49 @@ enum PreviewRunner {
                     }, width)
             }
             await frame("overview")
+            space.kindFilter = .statefulSet
+            await frame("stateful-filter", width: 1000)
+            let ledger = space.workloads.first { $0.name == "ledger" }!
+            let cache = space.workloads.first { $0.name == "cache" }!
+            let archive = space.workloads.first { $0.name == "archive" }!
+            for page in [Page.health, .pods, .logs, .events] {
+                space.open(ledger, tab: page, pod: page == .pods ? ledger.pods.last : nil)
+                await frame("stateful-" + page.rawValue, width: 1000)
+            }
+            await snap("stateful-history", WorkloadHistory(space: space, work: ledger, expanded: true).padding(20), 920, 464)
+            space.open(cache, tab: .rollouts)
+            await frame("stateful-rollouts", width: 1000)
+            space.open(archive, tab: .logs)
+            space.logs.search(archive, space: space)
+            await space.logs.filtering?.value
+            await frame("stateful-logs-history", width: 1000)
+            // Exercise the shared revision view at a phone-sized width with real wrapping.
+            let longName = "payments-europe-west-production-postgresql-standby"
+            let record = try! JSON.parse(Data(cache.raw.pretty.replacingOccurrences(of: "cache", with: longName).utf8))
+            let limited = Workspace()
+            limited.api = try! API(server: URL(string: "https://preview.invalid")!, mock: { _ in
+                throw Issue("Permission denied", code: 403)
+            })
+            limited.switchScope(NamespaceScope(["orders"])!)
+            limited.workloads = Workload.join([], [], [], statefulSets: [record])
+            for kind in ["statefulsets", "deployments", "pods", "replicasets"] {
+                var state = CollectionState(kind == "statefulsets" ? [record] : [], version: "1")
+                if kind == "deployments" || kind == "pods" {
+                    state.stale = true
+                    state.warning = "Permission denied"
+                }
+                limited.collections[.init(namespace: "orders", kind: kind)] = state
+            }
+            await snap("stateful-partial", WorkspaceContent(space: limited), 760, 528)
+            limited.open(limited.workloads[0], tab: .pods)
+            await snap("stateful-pods-denied", WorkspaceContent(space: limited), 760, 528)
+            limited.switchPage(.rollouts)
+            await snap(
+                "stateful-revisions-narrow",
+                StatefulRollouts(space: limited, work: limited.workloads[0]) { _ in }
+                    .gridProbe("revisions", area: "compactRollout").padding(Space.margin)
+                    .gridArea("compactRollout"), 320, 620)
+            space.showDemo()
             space.showingNodes = true
             await frame("nodes")
             await frame("nodes-narrow", width: 1000)

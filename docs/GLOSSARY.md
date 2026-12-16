@@ -15,7 +15,7 @@ Use the same names in the Mac app, phone app, menus and accessibility labels. Th
 | Location | The region or zone of the selected GKE cluster | Treating a cluster name as unique |
 | Connect to GKE | Sign in or reconnect and choose a Google cluster | Requiring the CLI for every connection |
 | Sign Out | Remove the local Google sign-in and stop its active work | Revoking unrelated CLI credentials |
-| Workload | An application or worker managed by a Kubernetes controller. M7 proposes a combined Deployment and StatefulSet list. | Calling it a Service |
+| Workload | An application or worker managed by a Kubernetes controller. Workloads shows Deployments and StatefulSets together. | Calling it a Service |
 | Kind / All kinds | The controller type / every supported type in the current view and namespace scope | Suggesting every Kubernetes resource is included |
 | Deployment | A controller that maintains desired replicas and rolls out template changes | Using Deployment to mean one update |
 | StatefulSet | A controller with stable numbered Pod identities across replacements | Promising application or data health |

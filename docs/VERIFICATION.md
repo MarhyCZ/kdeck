@@ -1,5 +1,21 @@
 # kdeck build verification
 
+## M7 · StatefulSets · December 16, 2026
+
+Release verification passed 47 Swift tests, 22 packaged Mac app checks, the iOS SDK check, 66 Mac layout checks and both grid lints. Xcode built Release for generic iOS and arm64 Simulator with signing disabled. Both distribution ZIPs were extracted, their binaries compared with the originals and their local ad hoc signatures verified.
+
+| Story | Sample walkthrough and checks |
+| --- | --- |
+| S-028 | [Mixed list](../shots/m7-review/overview-light.png). Fixtures exercise same-name controllers, partial access and Deployment-only changes. |
+| S-029 | [Kind filter](../shots/m7-review/stateful-filter-dark.png). Only the three sets count toward the summary. A filtered-out selection cannot drive the footer or Show Logs. |
+| S-030 | [Health](../shots/m7-review/stateful-Health-dark.png), [Pods](../shots/m7-review/stateful-Pods-light.png) and [Events](../shots/m7-review/stateful-Events-dark.png). Inspect ledger-2, its exit and its claim. |
+| S-031 | [Partitioned update](../shots/m7-review/stateful-rollouts-light.png). Inspect the cache revisions. Fixtures include OnDelete, a pending generation and unavailable retained history. |
+| S-032 | [Live logs](../shots/m7-review/stateful-Logs-dark.png). The self-test replaces a Pod while paused, drops late output and checks explicit reselection. |
+| S-033 | [Retained logs](../shots/m7-review/stateful-logs-history-light.png). Search archive after scale-to-zero. Fixtures exclude sibling controllers, conflicting owners and older sets. |
+| S-034 | [Usage history](../shots/m7-review/stateful-history-light.png). Tests cover retired ordinals and stale current readings after Pod replacement. |
+
+No live cluster or cloud account was used. Launch Services rejected the interactive Mac open request and CoreSimulator was unavailable. Check foreground navigation and 1,000-row responsiveness on Mac, plus VoiceOver, Dynamic Type and touch targets on iPhone. On a disposable cluster, check restricted RBAC, retained revisions and filtered streams through Pod replacement. On GKE compare logs and usage with the same period in Logging and Monitoring, including after scale-down.
+
 ## M6 follow-up review · December 15, 2026
 
 - The reviewer and polisher checked three device screenshots and re-reviewed the implementation. All originals show Nodes. The [selected node](../shots/selected-node-dark.png) and [selected Pod](../shots/selected-pod-light.png) previews use synthetic long names at 320 points in Mac-hosted SwiftUI. The full name wraps separately below the selector and time controls.

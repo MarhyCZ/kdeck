@@ -15,11 +15,12 @@
 		AAAAAAAAAAAAAAAAAAAAAAA4 /* App/PhoneDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA3 /* App/PhoneDetail.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAAA6 /* App/PhoneLogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA5 /* App/PhoneLogs.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/ActionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */; };
-		BAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/MetricHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */; };
-		CAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/NodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAAAA /* ../Sources/Kdeck/Connections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAAAC /* ../Sources/Kdeck/Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAAAE /* ../Sources/Kdeck/GoogleConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */; };
+		BAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/MetricHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */; };
+		CAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/NodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */; };
+		D1AAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/StatefulRollouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1AAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/StatefulRollouts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,12 +43,13 @@
 		AAAAAAAAAAAAAAAAAAAAAAA3 /* App/PhoneDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/PhoneDetail.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAA5 /* App/PhoneLogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/PhoneLogs.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/ActionSheet.swift; sourceTree = "<group>"; };
-		BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/MetricHistoryView.swift; sourceTree = "<group>"; };
-		CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/NodesView.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/Connections.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/Demo.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/GoogleConnect.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAAAF /* ../Sources/Kdeck/LogModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/LogModel.swift; sourceTree = "<group>"; };
+		BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/MetricHistoryView.swift; sourceTree = "<group>"; };
+		CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/NodesView.swift; sourceTree = "<group>"; };
+		D1AAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/StatefulRollouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/StatefulRollouts.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -76,6 +78,7 @@
 				AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */,
 				BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */,
 				CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */,
+				D1AAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/StatefulRollouts.swift */,
 				AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */,
 				AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */,
 				AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */,
@@ -205,6 +208,7 @@
 				AAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/ActionSheet.swift in Sources */,
 				BAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/MetricHistoryView.swift in Sources */,
 				CAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/NodesView.swift in Sources */,
+				D1AAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/StatefulRollouts.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAAAA /* ../Sources/Kdeck/Connections.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAAAC /* ../Sources/Kdeck/Demo.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAAAE /* ../Sources/Kdeck/GoogleConnect.swift in Sources */,

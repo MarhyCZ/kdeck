@@ -142,7 +142,7 @@ public final class API: Sendable {
     public static func path(_ kind: String, _ namespace: String) -> String {
         let root =
             switch kind {
-            case "deployments", "replicasets": "apis/apps/v1"
+            case "deployments", "replicasets", "statefulsets", "controllerrevisions": "apis/apps/v1"
             case "horizontalpodautoscalers": "apis/autoscaling/v2"
             case "metrics": "apis/metrics.k8s.io/v1beta1"
             default: "api/v1"

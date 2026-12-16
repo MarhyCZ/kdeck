@@ -44,6 +44,7 @@ public struct Review: Sendable {
     }
     public static func prepare(_ api: API, _ w: Workload, _ action: Change) async throws -> Review {
         let scale = action == .scale
+        guard w.kind == .deployment else { throw Issue("StatefulSets are read-only.") }
         guard
             try await authorized(
                 api, namespace: w.namespace, name: w.name, resource: "deployments", verb: scale ? "update" : "patch",
@@ -53,7 +54,7 @@ public struct Review: Sendable {
         }
         let path = API.path("deployments", w.namespace) + "/" + w.name
         let live = try await api.get(path)
-        guard live.uid == w.id, !live.uid.isEmpty, live.metadata.resourceVersion == w.raw.metadata.resourceVersion,
+        guard live.uid == w.raw.uid, !live.uid.isEmpty, live.metadata.resourceVersion == w.raw.metadata.resourceVersion,
             !live.metadata.resourceVersion.text.isEmpty
         else { throw Issue("Deployment changed. Refresh and review it again.") }
         var scaleVersion = ""
@@ -61,7 +62,7 @@ public struct Review: Sendable {
             try await checkScale(api, w)
             let current = try await api.get(path + "/scale")
             scaleVersion = current.metadata.resourceVersion.text
-            guard current.uid == w.id, current.spec.replicas.int == w.desired, !scaleVersion.isEmpty else {
+            guard current.uid == w.raw.uid, current.spec.replicas.int == w.desired, !scaleVersion.isEmpty else {
                 throw Issue("Replica count changed. Refresh first.")
             }
         } else if live.spec.paused.yes || w.desired == 0 {
@@ -84,7 +85,7 @@ public struct Review: Sendable {
                 throw Issue("Choose a different replica count.")
             }
             let meta = [
-                "uid": target.id, "resourceVersion": scaleVersion, "name": target.name, "namespace": target.namespace,
+                "uid": target.raw.uid, "resourceVersion": scaleVersion, "name": target.name, "namespace": target.namespace,
             ]
             let data = try JSONSerialization.data(withJSONObject: [
                 "apiVersion": "autoscaling/v1", "kind": "Scale", "metadata": meta, "spec": ["replicas": count],
@@ -94,7 +95,7 @@ public struct Review: Sendable {
         let stamp = Date().ISO8601Format(.iso8601(timeZone: .gmt, includingFractionalSeconds: true))
         let template = ["metadata": ["annotations": ["kubectl.kubernetes.io/restartedAt": stamp]]]
         let data = try JSONSerialization.data(withJSONObject: [
-            "metadata": ["resourceVersion": version, "uid": target.id], "spec": ["template": template],
+            "metadata": ["resourceVersion": version, "uid": target.raw.uid], "spec": ["template": template],
         ])
         return try await api.get(path, method: "PATCH", data: data, beforeDispatch: beforeDispatch)
     }

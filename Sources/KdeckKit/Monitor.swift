@@ -115,7 +115,13 @@ public struct Usage: Sendable {
     public var time = ""
     public init(_ metrics: [JSON], pods: [Pod]) {
         var names = Set(pods.map(\.name))
+        let created = Dictionary(pods.compactMap { pod in
+            metricDate(pod.created).map { (pod.name, $0) }
+        }, uniquingKeysWith: max)
         for pod in metrics where names.contains(pod.title) {
+            if let since = created[pod.title], let observed = metricDate(pod.timestamp.text), observed < since {
+                continue
+            }
             var cpu = 0.0
             var memory = 0.0
             let containers = pod.containers.list
@@ -137,6 +143,6 @@ public struct Usage: Sendable {
             cores += cpu
             bytes += memory
         }
-        samples.sort { $0.id < $1.id }
+        samples.sort { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
     }
 }

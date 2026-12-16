@@ -13,22 +13,34 @@ struct Pods: View {
         return "\(minutes / 1440) d"
     }
     var body: some View {
-        let pods = work.pods.filter { space.revisionID == nil || space.revisionID == $0.owner }
+        let pods = work.matchingPods(revision: space.revisionID)
         VStack(spacing: 0) {
-            if space.revisionID != nil { Button("Show All Revisions") { space.revisionID = nil }.padding(8) }
+            if let revision = space.revisionID {
+                HStack {
+                    Text("Revision " + (work.sets.first { $0.uid == revision }?.revision ?? revision)).textSelection(
+                        .enabled)
+                    Button("Show All Pods") { space.revisionID = nil }
+                }.padding(8)
+            } else if space.coverage(for: work), let missing = work.missingReplicas {
+                Label(missing, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).padding(8)
+            }
             List(pods, selection: $space.podID) { p in
                 HStack(spacing: Space.lg) {
-                    Image(systemName: p.ready ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(p.ready ? Color.green : .orange)
-                        .accessibilityLabel(p.ready ? "Ready" : "Unready")
+                    if p.isTerminating {
+                        Image(systemName: "minus.circle").foregroundStyle(.secondary).accessibilityLabel("Terminating")
+                    } else {
+                        Image(systemName: p.ready ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(p.ready ? Color.green : .orange)
+                            .accessibilityLabel(p.ready ? "Ready" : "Unready")
+                    }
                     VStack(alignment: .leading, spacing: Space.xs) {
                         Text(p.name).fontWeight(.medium).truncationMode(.middle).help(p.name)
                         Text(p.node.or("No node assigned")).font(.callout).foregroundStyle(.secondary).help(p.node)
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                    Text(!p.ready && p.reason == "Running" ? "Running · Unready" : p.reason).foregroundStyle(
-                        p.ready ? Color.primary : .orange
+                    Text(p.isTerminating ? "Terminating" : p.reason).foregroundStyle(
+                        p.isTerminating ? Color.secondary : p.ready ? .primary : .orange
                     )
-                    .frame(width: 144, alignment: .leading).help(p.reason)
+                    .frame(width: 144, alignment: .leading).help(p.isTerminating ? "Terminating" : p.reason)
                     Text(p.restarts == 1 ? "1 restart" : "\(p.restarts) restarts")
                         .monospacedDigit().frame(width: 84, alignment: .leading)
                     TimelineView(.everyMinute) { context in
@@ -42,7 +54,7 @@ struct Pods: View {
             }.overlay {
                 if pods.isEmpty {
                     ContentUnavailableView(
-                        !space.coverage(in: work.namespace)
+                        !space.coverage(for: work)
                             ? "Pod ownership unavailable"
                             : work.desired == 0 ? "No Pods at zero replicas" : "No matching Pods", systemImage: "cube")
                 }
@@ -57,6 +69,11 @@ struct Pods: View {
                                 Spacer()
                                 Button("Close", systemImage: "xmark.circle") { space.podID = nil }.labelStyle(.iconOnly)
                                     .buttonStyle(.plain)
+                            }
+                            if !p.revision.isEmpty { Text("Revision · " + p.revision).textSelection(.enabled) }
+                            if !p.claims.isEmpty {
+                                Label(p.claims.joined(separator: ", "), systemImage: "externaldrive").textSelection(
+                                    .enabled)
                             }
                             ForEach(p.containers) { c in
                                 HStack {
@@ -94,45 +111,57 @@ struct Revisions: View {
     let work: Workload
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Space.lg) {
-                Label("Current rollout", systemImage: "arrow.triangle.2.circlepath").font(.title3.weight(.semibold))
-                Text(work.reason).textSelection(.enabled)
-                Text(
-                    "\(work.raw.spec.strategy.type.text)  ·  \(work.raw.status.updatedReplicas.int) updated  ·  \(work.raw.status.availableReplicas.int) available"
-                )
-                .foregroundStyle(.secondary)
-                Divider()
-                Label("Retained revisions", systemImage: "clock.arrow.circlepath").font(.title3.weight(.semibold))
-                if work.sets.isEmpty { Text("No retained ReplicaSets available.").foregroundStyle(.secondary) }
-                ForEach(work.sets, id: \.uid) { set in
-                    HStack(spacing: 20) {
-                        Text(set.revision.isEmpty ? "—" : "#" + set.revision).font(.title3.bold()).monospacedDigit()
-                            .frame(minWidth: 48)
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(set.imageNames).font(.system(.body, design: .monospaced))
-                                    .lineLimit(1).truncationMode(.middle).help(set.imageNames).textSelection(.enabled)
-                                if !set.revision.isEmpty && set.revision == work.raw.revision {
-                                    Text("Current").font(.callout.weight(.medium)).foregroundStyle(.tint).fixedSize()
-                                        .padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
-                                        .background(.tint.opacity(0.10), in: Capsule())
-                                }
-                            }
-                            Text(set.title + " · " + readableTime(set.metadata.creationTimestamp.text)).font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text("\(set.status.readyReplicas.int) ready").fixedSize()
-                        Button("Show Pods") {
-                            space.revisionID = set.uid
-                            space.podID = nil
-                            space.page = .pods
-                        }
-                    }
+            if work.kind == .statefulSet {
+                StatefulRollouts(space: space, work: work) { revision in
+                    space.revisionID = revision
+                    space.podID = nil
+                    space.page = .pods
+                }.padding(Space.margin)
+            } else {
+                LazyVStack(alignment: .leading, spacing: Space.lg) {
+                    Label("Current rollout", systemImage: "arrow.triangle.2.circlepath").font(.title3.weight(.semibold))
+                    Text(work.reason).textSelection(.enabled)
+                    Text(
+                        "\(work.raw.spec.strategy.type.text)  ·  \(work.raw.status.updatedReplicas.int) updated  ·  \(work.raw.status.availableReplicas.int) available"
+                    )
+                    .foregroundStyle(.secondary)
                     Divider()
-                }
-                Text("Older revisions may have been removed by Kubernetes.").foregroundStyle(.secondary)
-            }.padding(Space.margin).frame(maxWidth: .infinity, alignment: .leading)
+                    Label("Retained revisions", systemImage: "clock.arrow.circlepath").font(.title3.weight(.semibold))
+                    if work.sets.isEmpty { Text("No retained ReplicaSets available.").foregroundStyle(.secondary) }
+                    ForEach(work.sets, id: \.uid) { set in
+                        HStack(spacing: 20) {
+                            Text(set.revision.isEmpty ? "—" : "#" + set.revision).font(.title3.bold()).monospacedDigit()
+                                .frame(minWidth: 48)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(set.imageNames).font(.system(.body, design: .monospaced))
+                                        .lineLimit(1).truncationMode(.middle).help(set.imageNames).textSelection(
+                                            .enabled)
+                                    if !set.revision.isEmpty && set.revision == work.raw.revision {
+                                        Text("Current").font(.callout.weight(.medium)).foregroundStyle(.tint)
+                                            .fixedSize()
+                                            .padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
+                                            .background(.tint.opacity(0.10), in: Capsule())
+                                    }
+                                }
+                                Text(set.title + " · " + readableTime(set.metadata.creationTimestamp.text)).font(
+                                    .callout
+                                )
+                                .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text("\(set.status.readyReplicas.int) ready").fixedSize()
+                            Button("Show Pods") {
+                                space.revisionID = set.uid
+                                space.podID = nil
+                                space.page = .pods
+                            }
+                        }
+                        Divider()
+                    }
+                    Text("Older revisions may have been removed by Kubernetes.").foregroundStyle(.secondary)
+                }.padding(Space.margin).frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }
@@ -145,7 +174,7 @@ struct Events: View {
     @State private var loaded = false
 
     var body: some View {
-        let uids = Set([work.id] + work.pods.map(\.id) + work.sets.map(\.uid))
+        let uids = work.eventUIDs
         VStack(alignment: .leading, spacing: Space.md) {
             HStack {
                 Label("Recent events", systemImage: "clock").font(.title3.weight(.semibold))

@@ -39,6 +39,7 @@ actor Inbox {
             scrollRequest = nil
         }
     }
+    private(set) var replacementNotice = ""
     var previous = false {
         didSet { if oldValue != previous { clearSource() } }
     }
@@ -163,10 +164,30 @@ actor Inbox {
             }
         }
     }
+    func replacement(in work: Workload) -> Pod? {
+        guard !podID.isEmpty else { return nil }
+        return work.pods.first { $0.name == pod && $0.id != podID }
+    }
+    func followableReplacement(in work: Workload) -> Pod? {
+        guard let next = replacement(in: work),
+            container.isEmpty || next.containers.contains(where: { $0.name == container })
+        else { return nil }
+        return next
+    }
+    func followReplacement(in work: Workload) {
+        guard let next = followableReplacement(in: work) else { return }
+        choosePod(next, container: container)
+    }
     func sourceProblem(_ work: Workload, covered: Bool) -> String? {
         guard sources(work).isEmpty else { return nil }
-        if !covered { return "Pod ownership unavailable. Check access to Pods and ReplicaSets." }
+        if !covered { return "Pod ownership unavailable. " + work.podAccessHint }
         if !podID.isEmpty && !work.pods.contains(where: { $0.id == podID }) {
+            if replacement(in: work) != nil {
+                if followableReplacement(in: work) == nil {
+                    return pod + " was replaced without " + container + ". Choose another container to continue."
+                }
+                return pod + " was replaced. Choose its new instance to continue."
+            }
             return "This Pod is no longer listed. Choose another Pod or search History."
         }
         if work.pods.isEmpty { return "No active Pods. Live logs require a retained Pod." }
@@ -190,6 +211,7 @@ actor Inbox {
         stopLive()
         appliedFilter = nil
         errors = [:]
+        replacementNotice = ""
         included = []
         streamCount = 0
         live = LogBuffer()
@@ -212,12 +234,19 @@ actor Inbox {
             refilter()
             return
         }
+        if !podID.isEmpty && !w.pods.contains(where: { $0.id == podID }) { previous = false }
         let eligible = sources(w)
         let chosen = Array(eligible.prefix(Self.sourceLimit))
         // A watched restart changes what "Previous" denotes. Never merge its
         // new snapshot with the last instance or data queued by its streams.
         if previous || !podID.isEmpty, !included.isEmpty, included != chosen {
             clearSource()
+        }
+        // A watch can deliver deletion and recreation in separate updates.
+        if w.kind == .statefulSet && podID.isEmpty,
+            included.contains(where: { !chosen.contains($0) })
+        {
+            replacementNotice = "Live sources changed. Output may have gaps."
         }
         streamCount = eligible.count
         included = chosen
@@ -267,7 +296,8 @@ actor Inbox {
                             throw Issue("Pod replaced. Refresh the selection.", code: 404)
                         }
                         try await api.stream(path + "/log", params) { line in
-                            await inbox.push(.live(line, pod: source.pod, container: source.container))
+                            try Task.checkCancellation()
+                            await inbox.push(.live(line, pod: source.pod, container: source.container, sourceUID: source.uid))
                         }
                         if last || Task.isCancelled { return }
                         self?.errors[source] = "Stream closed. Reconnecting with possible gaps."
@@ -289,12 +319,20 @@ actor Inbox {
     func receive(_ batch: LogBuffer) {
         dropped += batch.dropped
         var removed = Set<UUID>()
-        live.append(contentsOf: batch.rows) { removed.insert($0) }
-        if tail != .following { unseen += batch.rows.count }
+        var accepted = 0
+        for row in batch.rows {
+            if let uid = row.sourceUID, !included.contains(where: { $0.uid == uid && $0.container == row.container }) {
+                continue
+            }
+            live.append(row) { removed.insert($0) }
+            accepted += 1
+        }
+        guard accepted > 0 else { return }
+        if tail != .following { unseen += accepted }
         guard tail != .paused else { return }
         // Never cancel an in-flight pass just because another batch arrived.
         // On a busy stream that could starve the display indefinitely.
-        pendingCount += batch.rows.count
+        pendingCount += accepted
         evicted.formUnion(removed)
         if filtering == nil { refilter(incremental: true) }
     }
@@ -434,6 +472,7 @@ actor Inbox {
         w.raw.spec.selector.matchLabels.fields.mapValues(\.text)
     }
     func unambiguous(_ w: Workload, space: Workspace) -> Bool {
+        if w.kind == .statefulSet { return StatefulHistoryScope(w) != nil }
         let terms = labels(w)
         return !terms.isEmpty && w.raw.spec.selector.matchExpressions.list.isEmpty
             && !space.workloads.contains { other in
@@ -479,11 +518,12 @@ actor Inbox {
             if !older {
                 resetHistory()
                 let end = range == 0 ? to : Date()
-                let labels = scope == "Labels" && unambiguous(w, space: space) ? labels(w) : [:]
+                let labels = w.kind == .deployment && scope == "Labels" && unambiguous(w, space: space) ? labels(w) : [:]
                 submitted = try HistoryQuery(
                     config, namespace: w.namespace, labels: labels, allowNamespace: scope == "Namespace",
                     pod: scope == "Pod" ? pod : "", container: container, phrase: phrase,
-                    start: range == 0 ? from : end.addingTimeInterval(-60 * Double(range)), end: end)
+                    start: range == 0 ? from : end.addingTimeInterval(-60 * Double(range)), end: end,
+                    stateful: scope == "Namespace" ? nil : StatefulHistoryScope(w))
             }
             guard let query = submitted else { return }
             notice = ""

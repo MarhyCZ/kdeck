@@ -33,6 +33,11 @@ public struct CloudMonitoring: MetricsHistoryProvider {
             "resource.labels.location = " + quote(binding.location),
             "resource.labels.cluster_name = " + quote(binding.cluster),
         ]
+        if case .statefulSet(let set) = target {
+            guard set.valid else { throw Issue("Cannot establish StatefulSet scope. Refresh the workload.") }
+            terms.append("resource.labels.namespace_name = " + quote(set.namespace))
+            terms.append("resource.labels.pod_name = starts_with(" + quote(set.name + "-") + ")")
+        }
         if case .deployment(let namespace, _, _, let revisions) = target {
             guard Namespaces.valid(namespace), !revisions.isEmpty, revisions.allSatisfy({ !$0.name.isEmpty }) else {
                 throw Issue("No owned ReplicaSets available. Check access to ReplicaSets and refresh.")
@@ -59,6 +64,9 @@ public struct CloudMonitoring: MetricsHistoryProvider {
 
     public func history(_ query: MetricsQuery) async throws -> MetricsHistory {
         let scope = try filter(query.target)
+        if case .statefulSet(let set) = query.target, let created = set.created, created >= query.end {
+            throw Issue("This period ends before the StatefulSet was created.")
+        }
         try Task.checkCancellation()
         let access = try await token()
         try Task.checkCancellation()
@@ -119,6 +127,10 @@ public struct CloudMonitoring: MetricsHistoryProvider {
             }
             warnings.insert("Missing \(names.formatted(.list(type: .and))). \(reason)")
         }
+        if case .statefulSet(let set) = query.target {
+            if set.created == nil { warnings.insert("Creation time unavailable. Earlier sets may be included.") }
+            if !set.conflicts.isEmpty { warnings.insert("Conflicting Pod names excluded.") }
+        }
         if query.target.revisions.contains(where: { $0.name.count >= 58 }) {
             warnings.insert("Long ReplicaSet names limit history to Pods with a known owner.")
         }
@@ -133,9 +145,11 @@ public struct CloudMonitoring: MetricsHistoryProvider {
         let type = metric(kind, nodes: nodes)
         let endpoint = URL(string: "https://monitoring.googleapis.com/v3/projects/\(binding.project)/timeSeries")!
         // Sum container and memory_type series once per Pod or node, after converting counters to rates.
+        var start = query.start
+        if case .statefulSet(let set) = query.target, let created = set.created { start = max(start, created) }
         let params = [
             "filter": "metric.type = " + HistoryQuery.quote(type) + " AND " + scope,
-            "interval.startTime": query.start.ISO8601Format(),
+            "interval.startTime": start.ISO8601Format(),
             "interval.endTime": query.end.ISO8601Format(),
             "aggregation.alignmentPeriod": "\(query.step)s",
             "aggregation.perSeriesAligner": kind == .cpu ? "ALIGN_RATE" : "ALIGN_MEAN",
@@ -175,8 +189,13 @@ public struct CloudMonitoring: MetricsHistoryProvider {
                     result.partial = true
                     continue
                 }
-                var earliest = query.start
-                if !nodes {
+                var earliest = start
+                if case .statefulSet(let set) = query.target {
+                    guard labels.namespace_name.text.or(set.namespace) == set.namespace,
+                        row.resource.type.text.or("k8s_container") == "k8s_container"
+                    else { result.partial = true; continue }
+                    guard set.accepts(name) else { continue }
+                } else if !nodes {
                     guard let revision = revisions.first(where: { $0.accepts(name) }) else {
                         // Sibling Deployments can share the server prefix. They are outside
                         // this query, not evidence that the requested series is incomplete.

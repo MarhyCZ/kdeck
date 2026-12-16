@@ -23,7 +23,10 @@ enum Page: String, CaseIterable, Identifiable {
     var api: API?
     var problem = ""
     var loading = false
-    var workloads = [Workload]()
+    var workloads = [Workload]() {
+        didSet { orderedWorkloads = nil }
+    }
+    @ObservationIgnored private var orderedWorkloads: [Workload]?
     nonisolated struct Feed: Hashable, Sendable {
         let namespace: String
         let kind: String
@@ -31,7 +34,9 @@ enum Page: String, CaseIterable, Identifiable {
     var collections = [Feed: CollectionState]()
     var workloadSort = [
         KeyPathComparator(\Workload.rank), KeyPathComparator(\Workload.name), KeyPathComparator(\Workload.namespace),
-    ]
+    ] {
+        didSet { if workloadSort != oldValue { orderedWorkloads = nil } }
+    }
     var selected: String?
     var detailID: String?
     var page = Page.health
@@ -52,7 +57,16 @@ enum Page: String, CaseIterable, Identifiable {
     var epoch = UUID()
     var focusFind = UUID()
     var focusFilter = UUID()
-    var lastSync: Date? { collections.values.map(\.updated).max() }
+    var lastSync: Date? {
+        if detailID != nil {
+            guard let work = selectedWorkload else { return nil }
+            let resource = page == .pods ? "pods" : work.kind.resource
+            return lastActivity(in: work.namespace, kind: resource)
+        }
+        return kinds.compactMap { lastActivity(kind: $0.resource) }.max()
+    }
+
+    var partial: Bool { detailID == nil && stale && lastSync != nil }
 
     /// The latest successful list or watch update for the relevant feed(s).
     /// With all namespaces selected Kubernetes supplies one cluster-wide feed per kind.
@@ -66,7 +80,10 @@ enum Page: String, CaseIterable, Identifiable {
         }.max()
     }
 
-    var selectedWorkload: Workload? { workloads.first { $0.id == (detailID ?? selected) } }
+    var selectedWorkload: Workload? {
+        guard let id = detailID ?? selected, let target = workloads.first(where: { $0.id == id }) else { return nil }
+        return detailID != nil || matches(target) ? target : nil
+    }
     // Read these values in App.body so SwiftUI refreshes the command menu along with the toolbar.
     struct Commands {
         let canChooseContext, canChooseNamespaces, canRefresh, canGoBack, canSwitchPage, canShowLogs: Bool
@@ -81,7 +98,7 @@ enum Page: String, CaseIterable, Identifiable {
         let selected = selectedWorkload
         let connected = demo || api != nil
         let hasDetail = detailID != nil && selected != nil
-        let editable = hasDetail && api != nil && !demo && !stale
+        let editable = hasDetail && selected?.kind == .deployment && api != nil && !demo && !stale
         let overview = !showingNodes && connected && detailID == nil && (!loading || !workloads.isEmpty)
         let logFields = hasDetail && page == .logs && (!logs.history || logs.config != nil)
         return Commands(
@@ -102,25 +119,67 @@ enum Page: String, CaseIterable, Identifiable {
         let feed = Feed(namespace: scope.isAll ? "" : namespace, kind: kind)
         return collections[feed]?.stale == false
     }
+    var kindFilter: WorkloadKind?
+    var kinds: [WorkloadKind] { kindFilter.map { [$0] } ?? WorkloadKind.allCases }
+    var scopedWorkloads: [Workload] {
+        guard let kindFilter else { return workloads }
+        return workloads.filter { $0.kind == kindFilter }
+    }
+    private func matches(_ work: Workload) -> Bool {
+        (kindFilter == nil || kindFilter == work.kind)
+            && (status == "All rollouts" || status == work.state.rawValue)
+            && (filter.isEmpty || work.name.localizedCaseInsensitiveContains(filter)
+                || work.namespace.localizedCaseInsensitiveContains(filter)
+                || work.images.localizedCaseInsensitiveContains(filter))
+    }
+    var filteredWorkloads: [Workload] {
+        // Observe both inputs even on a cache hit. Search and kind changes preserve the table order.
+        let rows = workloads
+        let sort = workloadSort
+        let ordered = orderedWorkloads ?? rows.sorted(using: sort)
+        orderedWorkloads = ordered
+        if kindFilter == nil && status == "All rollouts" && filter.isEmpty { return ordered }
+        return ordered.filter { matches($0) }
+    }
+    var summary: WorkloadSummary {
+        WorkloadSummary(scopedWorkloads, fresh: !stale, podsAvailable: coverage)
+    }
+    func clearFilters() {
+        kindFilter = nil
+        filter = ""
+        status = "All rollouts"
+    }
     var stale: Bool {
         if demo { return false }
         if detailID != nil {
             guard let work = selectedWorkload else { return true }
-            return !fresh("deployments", in: work.namespace)
+            return !fresh(work.kind.resource, in: work.namespace)
         }
-        return !scope.targets.allSatisfy { fresh("deployments", in: $0) }
+        return !scope.targets.allSatisfy { ns in kinds.allSatisfy { fresh($0.resource, in: ns) } }
     }
-    func coverage(in namespace: String) -> Bool {
-        demo || (fresh("replicasets", in: namespace) && fresh("pods", in: namespace))
+    func coverage(in namespace: String, kind: WorkloadKind = .deployment) -> Bool {
+        demo || (fresh("pods", in: namespace) && (kind == .statefulSet || fresh("replicasets", in: namespace)))
     }
-    var coverage: Bool { scope.targets.allSatisfy { coverage(in: $0) } }
+    func coverage(for work: Workload) -> Bool { coverage(in: work.namespace, kind: work.kind) }
+    var coverage: Bool {
+        scope.targets.allSatisfy { ns in kinds.allSatisfy { coverage(in: ns, kind: $0) } }
+    }
     var warnings: [String] {
-        collections.compactMap { feed, state -> String? in
+        let detail = detailID == nil ? nil : selectedWorkload
+        let relevant = detail.map { [$0.kind] } ?? kinds
+        return collections.compactMap { feed, state -> String? in
             guard !state.warning.isEmpty else { return nil }
+            if let detail, !feed.namespace.isEmpty, feed.namespace != detail.namespace { return nil }
+            if feed.kind == "replicasets" && !relevant.contains(.deployment) { return nil }
+            if let kind = WorkloadKind.allCases.first(where: { $0.resource == feed.kind }), !relevant.contains(kind) {
+                return nil
+            }
             let prefix = feed.namespace.isEmpty ? "" : feed.namespace + " · "
             let hint =
                 active?.native != nil && state.warning.contains("Permission denied") ? " Check Kubernetes access." : ""
-            return prefix + feed.kind.capitalized + " · " + state.warning + hint
+            let name = WorkloadKind.allCases.first { $0.resource == feed.kind }?.plural
+                ?? (feed.kind == "replicasets" ? "ReplicaSets" : feed.kind.capitalized)
+            return prefix + name + " · " + state.warning + hint
         }.sorted()
     }
     private var bindingKey = "logging.demo"
@@ -303,8 +362,7 @@ enum Page: String, CaseIterable, Identifiable {
         pending = nil
         podID = nil
         revisionID = nil
-        filter = ""
-        status = "All rollouts"
+        clearFilters()
         collections = [:]
         workloads = []
         problem = ""
@@ -346,13 +404,16 @@ enum Page: String, CaseIterable, Identifiable {
                 let result = try? await client.list("api/v1/namespaces")
                 guard generation == epoch else { return }
                 namespaces = result?.0.map(\.title) ?? []
-                let allowed = try? await Review.authorized(client, namespace: "", resource: "deployments", verb: "list")
-                if generation == epoch { allAllowed = allowed == true }
+                for kind in WorkloadKind.allCases {
+                    let allowed = try? await Review.authorized(client, namespace: "", resource: kind.resource, verb: "list")
+                    guard generation == epoch, !Task.isCancelled else { return }
+                    if allowed == true { allAllowed = true }
+                }
             })
     }
     func watch(_ client: API) {
         let generation = epoch
-        let kinds = ["deployments", "replicasets", "pods"]
+        let kinds = WorkloadKind.allCases.map(\.resource) + ["replicasets", "pods"]
         let monitoring = client.monitoringClient(watchCount: scope.targets.count * kinds.count)
         for namespace in scope.targets {
             for kind in kinds {
@@ -381,6 +442,7 @@ enum Page: String, CaseIterable, Identifiable {
             while true {
                 let input = collections
                 let targets = scope.targets
+                let sort = workloadSort
                 let results = await Task.detached {
                     func rows(_ kind: String) -> [JSON] {
                         targets.flatMap { namespace -> [JSON] in
@@ -388,11 +450,16 @@ enum Page: String, CaseIterable, Identifiable {
                             return state.rows.values.filter { namespace.isEmpty || $0.ns == namespace }
                         }
                     }
-                    return Workload.join(rows("deployments"), rows("replicasets"), rows("pods"))
+                    return Workload.join(
+                        rows("deployments"), rows("replicasets"), rows("pods"), statefulSets: rows("statefulsets"))
+                        .sorted(using: sort)
                 }.value
                 guard !Task.isCancelled && epoch == generation else { return }
                 workloads = results
-                if targets.allSatisfy({ input[Feed(namespace: $0, kind: "deployments")] != nil }) {
+                if workloadSort == sort { orderedWorkloads = results }
+                if !results.isEmpty || targets.allSatisfy({ ns in
+                    WorkloadKind.allCases.allSatisfy { input[Feed(namespace: ns, kind: $0.resource)] != nil }
+                }) {
                     loading = false
                 }
                 if detailID == nil, let selected, !results.contains(where: { $0.id == selected }) {
@@ -450,7 +517,7 @@ enum Page: String, CaseIterable, Identifiable {
         guard api === client, epoch == session, reviewID == id, action == review.operation, !demo,
             detailID == review.target.id, let work = selectedWorkload
         else { return false }
-        return !stale && work.raw.metadata.resourceVersion.text == review.version
+        return work.kind == .deployment && !stale && work.raw.metadata.resourceVersion.text == review.version
     }
 
     // Owned by the sheet's .task so closing the sheet cancels a suspended preflight.

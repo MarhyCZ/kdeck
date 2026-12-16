@@ -104,8 +104,70 @@ enum Demo {
                     ]))
             }
         }
-        return Workload.join(deployments, sets, pods)
+        var stateful = [JSON]()
+        for (name, count, manual, partition) in [
+            ("ledger", 3, false, 0), ("cache", 3, false, 2), ("archive", 0, true, 0),
+        ] {
+            let uid = "stateful-" + name
+            let ready = name == "ledger" ? 2 : count
+            let created = Date().addingTimeInterval(-86400).ISO8601Format()
+            let container = ["name": "api", "image": name + ":2.0"]
+            let metadata: [String: Any] = [
+                "name": name, "uid": uid, "namespace": "orders", "generation": 2, "creationTimestamp": created,
+            ]
+            let strategy: [String: Any] =
+                manual ? ["type": "OnDelete"] : ["type": "RollingUpdate", "rollingUpdate": ["partition": partition]]
+            let spec: [String: Any] = [
+                "serviceName": name + "-internal", "replicas": count, "updateStrategy": strategy,
+                "template": ["spec": ["containers": [container]]],
+                "volumeClaimTemplates": [["metadata": ["name": "data"]]],
+            ]
+            let status: [String: Any] = [
+                "readyReplicas": ready, "updatedReplicas": count > 0 ? 1 : 0, "observedGeneration": 2,
+                "replicas": count, "availableReplicas": ready, "currentRevision": name + "-abc",
+                "updateRevision": name + "-def",
+            ]
+            stateful.append(json(["kind": "StatefulSet", "metadata": metadata, "spec": spec, "status": status]))
+            for i in 0..<count {
+                let pod = "\(name)-\(i)"
+                let good = i < ready
+                let meta: [String: Any] = [
+                    "name": pod, "namespace": "orders", "uid": uid + "-\(i)", "creationTimestamp": created,
+                    "ownerReferences": [["controller": true, "uid": uid, "kind": "StatefulSet"]],
+                    "labels": ["controller-revision-hash": name + (i == count - 1 ? "-def" : "-abc")],
+                ]
+                let state: [String: Any] = good ? ["running": [:]] : ["waiting": ["reason": "CrashLoopBackOff"]]
+                let cs: [String: Any] = [
+                    "name": "api", "ready": good, "state": state, "restartCount": good ? 0 : 3,
+                    "lastState": good ? [:] : ["terminated": ["reason": "Error", "exitCode": 1]],
+                ]
+                let template: [String: Any] = [
+                    "containers": [i == count - 1 ? container : ["name": "api", "image": name + ":1.0"]],
+                    "nodeName": "pool-a-\(i + 1)", "volumes": [["persistentVolumeClaim": ["claimName": "data-" + pod]]],
+                ]
+                let health: [String: Any] = [
+                    "phase": "Running", "containerStatuses": [cs],
+                    "conditions": [["type": "Ready", "status": good ? "True" : "False"]],
+                ]
+                pods.append(json(["metadata": meta, "spec": template, "status": health]))
+            }
+        }
+        return Workload.join(deployments, sets, pods, statefulSets: stateful)
     }()
+    static func usage(_ pods: [Pod]) -> Usage {
+        let rows: [JSON] = pods.enumerated().map { index, pod in
+            let values: JSON = .object([
+                "cpu": .string("\(36 + (index * 67) % 120)m"),
+                "memory": .string("\(96 + (index * 41) % 90)Mi"),
+            ])
+            return .object([
+                "metadata": .object(["name": .string(pod.name)]),
+                "containers": .array([.object(["usage": values])]),
+            ])
+        }
+        return Usage(rows, pods: pods)
+    }
+
     static func logWorkload(count: Int, restarts: Int = 0, generation: Int = 1) -> Workload {
         let work = workloads[0]
         let pods: [JSON] = (0..<count).map { index in
@@ -141,7 +203,9 @@ enum Demo {
             "Invoice retry accepted by queue", "Request finished in 26 ms", "Invoice retry failed after 3 attempts",
         ]
         return (0..<90).map { i in
-            let pod = w.pods.isEmpty ? w.name + "-79cc6b87dc-j2k7p" : w.pods[i % w.pods.count].name
+            let pod =
+                w.pods.isEmpty
+                ? w.name + (w.kind == .statefulSet ? "-0" : "-79cc6b87dc-j2k7p") : w.pods[i % w.pods.count].name
             return LogEntry(
                 timestamp: Date().addingTimeInterval(-Double(90 - i) * 3).ISO8601Format(), pod: pod, container: "api",
                 message: messages[i % 6], severity: i % 6 == 0 ? "ERROR" : "INFO")

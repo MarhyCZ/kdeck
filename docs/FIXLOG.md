@@ -2,6 +2,16 @@
 
 These checks use sample data or a mock API. See [verification](VERIFICATION.md) for what still needs a foreground window or a disposable cluster.
 
+## Workload filter and selection
+
+**Symptom**  The narrowed StatefulSet preview still showed the hidden Deployment’s status in the footer.
+
+**Cause**  The list applied the filters while the selected workload lookup searched every row. The footer could render before a selection change.
+
+**Fix**  Use the same filter predicate for visible rows and the overview selection. Detail navigation keeps its own identity. The packaged check switches kinds with a Deployment selected and verifies that Show Logs is unavailable.
+
+Rule: Resolve overview actions and status against the visible selection.
+
 ## Live and History selection
 
 **Symptom**  Changing the source in Live could leave a previous Pod's History rows and Load Older cursor behind. A Pod shortcut could trigger the same problem while the Logs view was closed.

@@ -1,10 +1,21 @@
 # kdeck
 
-A native macOS 26+ and iPhone (iOS 18+) client for monitoring Kubernetes Deployments, reading live and historical logs, and reviewing restart and scale changes.
+A native macOS 26+ and iPhone (iOS 18+) client for monitoring Kubernetes Deployments and StatefulSets, reading live and historical logs, and reviewing Deployment restart and scale changes.
 
 ## Start
 
 Open [dist/kdeck.app](dist/kdeck.app) after building. Choose **Explore Sample Cluster** for an offline, read-only walkthrough. Select **checkout** to inspect a stalled rollout. Open **Logs** on **invoice-worker**, choose **History** and search for `invoice retry` to see results from a scaled-to-zero worker.
+
+## StatefulSets
+
+**Workloads** opens with **All kinds**. Choose **StatefulSets** beside the rollout filter on Mac or under **Filters** on iPhone. The summary follows the selected namespaces and kind. Search and rollout filters narrow the rows.
+
+In **Explore Sample Cluster**, open **ledger → Pods → ledger-2** to inspect a failing container, its node and its claim. Compare **cache → Rollouts** to see a healthy partitioned update. Try **archive → Logs → History** for retained logs after scale-to-zero.
+
+- StatefulSets are read-only. Health shows the governing Service and claim references. Rollouts distinguishes rolling updates, partitions and manual replacement with OnDelete. Kubernetes readiness alone cannot establish database health.
+- kdeck requests list and watch access for `statefulsets.apps` and Pods in the selected namespaces. Opening Rollouts requests the list of `controllerrevisions.apps`. If access is denied, current revision labels remain available. Deployment and StatefulSet permissions are independent.
+- Live output follows the current Pod identities. If a selected Pod is replaced, choose its replacement to continue. **Previous** refers to a previous container instance within one Pod.
+- GKE log and usage history match numbered Pod names within the set’s known lifetime. They can span replacements and include removed replicas. Known conflicting owners are excluded. If the creation time is unavailable, an earlier set with the same name can appear.
 
 ## Connect to GKE on either device
 
@@ -17,7 +28,7 @@ Open [dist/kdeck.app](dist/kdeck.app) after building. Choose **Explore Sample Cl
 
 From **Workloads**, choose **Nodes** (⇧⌘N on Mac) for the entire cluster. The namespace picker applies to workloads. Readiness, node pools and capacity use the Kubernetes node inventory. Current CPU and memory use the [resource metrics API](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/). Each requires independent cluster-wide list access to `nodes` in the core or `metrics.k8s.io` API group. Readings refresh every 30 seconds while open. Percentages use the total machine capacity of nodes reporting that resource. Missing readings stay blank.
 
-Select a node with history, or open a Deployment and expand **Health → Usage history**. Tap the source button to search by full name or suffix. The full selected name appears below the controls. If the source has no readings in another period, choose **Show all nodes** or **Show all Pods** to return to the total. Choose 1h, 6h, 24h, 7d, 30d or a custom interval from one minute to 30 days. Hover on Mac or touch the chart on iPhone to inspect the same instant in both charts. Use the refresh button to move a preset range forward. Opening the same chart again within a minute can reuse the last result. Pull down in Nodes on iPhone to refresh current readings and history together. Try **Explore Sample Cluster** for offline examples.
+Select a node with history, or open a workload and expand **Health → Usage history**. Tap the source button to search by full name or suffix. The full selected name appears below the controls. If the source has no readings in another period, choose **Show all nodes** or **Show all Pods** to return to the total. Choose 1h, 6h, 24h, 7d, 30d or a custom interval from one minute to 30 days. Hover on Mac or touch the chart on iPhone to inspect the same instant in both charts. Use the refresh button to move a preset range forward. Opening the same chart again within a minute can reuse the last result. Pull down in Nodes on iPhone to refresh current readings and history together. Try **Explore Sample Cluster** for offline examples.
 
 - GKE history uses the [Cloud Monitoring API](https://docs.cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.timeSeries/list). Enable it in the project, check [GKE system metrics](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-metrics) and grant the chosen account read access (`monitoring.timeSeries.list`, included in [Monitoring Viewer](https://docs.cloud.google.com/iam/docs/roles-permissions/monitoring)) and quota project access. Native sign-in reuses the existing account. On Mac a saved cloud binding takes precedence over the standard GKE context and its Google Cloud CLI account. For other GKE context names, use **Connect Cloud Monitoring** to confirm the shared logs and metrics binding.
 - Cloud history shows CPU cores and GiB summed over the sources reporting in each interval. Recent points may arrive several minutes late. Cloud memory includes evictable and non-evictable bytes and can differ from Kubernetes working-set memory. Intervals widen for longer ranges, which can smooth out short peaks. Missing points stay empty. Current and historical readings can cover different nodes.
@@ -28,7 +39,7 @@ Select a node with history, or open a Deployment and expand **Health → Usage h
 
 Open [iOS/kdeck.xcodeproj](iOS/kdeck.xcodeproj) and choose the **kdeck** scheme. Select an iPhone Simulator or choose a signing team for a physical device. If Xcode requires a different bundle ID, register the corresponding Google client for that bundle ID. Run **Explore Sample Cluster** for a read-only walkthrough without Google setup.
 
-Tap a Deployment to open **Health**. Use the bottom tab bar to switch between Health, Pods, Logs, Rollouts and Events for that Deployment. The back button returns to Workloads.
+Tap a workload to open **Health**. Use the bottom tab bar to switch between Health, Pods, Logs, Rollouts and Events for that workload. The back button returns to Workloads.
 
 **Health** shows the rollout and replica counts. Expand the rollout summary for the controller’s message. When metrics are available, **Usage by Pod** shows the samples behind the charts. Sort by CPU, memory or name. If only some Pods reported measurements, the totals apply to those Pods.
 
@@ -72,11 +83,11 @@ When the cluster exposes Pod metrics, **Health** shows current CPU in millicores
 
 Open **Choose Namespaces** (⇧⌘K), check one or more names, then click **Apply** (⌘Return). Search keeps your selections. **Clear** unchecks everything and **Cancel** discards your edits. kdeck remembers the selection per connection. In the sample cluster, add `inventory` alongside `orders` to compare two Deployments named `checkout`.
 
-User namespaces appear first, followed by **System**. If discovery is unavailable, type each name and choose **Add**. Selecting specific namespaces opens separate watches for each. **All Namespaces** uses cluster-wide access when permitted. Combined rows show the namespace under the Deployment name. Logs, restart and scale use the chosen row’s namespace.
+User namespaces appear first, followed by **System**. If discovery is unavailable, type each name and choose **Add**. Selecting specific namespaces opens separate watches for each. **All Namespaces** uses cluster-wide access when permitted. Combined rows show the namespace and kind under the workload name. Logs, restart and scale use the chosen row’s namespace.
 
 In **Logs → Live**, type a phrase in **Filter live messages** (⇧⌘F) to filter existing and incoming lines locally. The view follows the newest match across Pods. Scroll up to read older lines while matching rows continue to arrive. **Pause** holds the display and keeps buffering. **Resume** jumps to the latest match and continues following it. Escape clears the filter.
 
-The overview covers Deployments. To inspect init containers or the previous container instance, choose the Pod and container under Logs. Live starts with up to 1,000 lines per source and opens up to eight sources at once. When there are more, **Included Sources** lists the selected Pod and container pairs. Choose a Pod or container to narrow the stream. If a selected Pod is replaced, pick its replacement explicitly. **Show Logs** on a Pod or container always opens current output. A new connection can have output gaps. History searches Cloud Logging within a fixed interval. **One Pod** requires a Pod selection. Changing the selected source invalidates results for the previous search. Label matches can include unrelated workloads or omit older labels. If the scope is ambiguous, explicitly choose a Pod or the entire namespace.
+To inspect init containers or the previous container instance, choose the Pod and container under Logs. Live starts with up to 1,000 lines per source and opens up to eight sources at once. When there are more, **Included Sources** lists the selected Pod and container pairs. Choose a Pod or container to narrow the stream. If a selected Pod is replaced, pick its replacement explicitly. **Show Logs** on a Pod or container always opens current output. A new connection can have output gaps. History searches Cloud Logging within a fixed interval. **One Pod** requires a Pod selection. Changing the selected source invalidates results for the previous search. Label matches can include unrelated workloads or omit older labels. If the scope is ambiguous, explicitly choose a Pod or the entire namespace.
 
 Use **Actions** on a Deployment to review a restart or replica count change. Changes affect the real cluster. Scaling requires permission to check horizontal autoscalers. kdeck verifies the selected credential before dispatch. CLI-based GKE changes also check the active CLI account. The app blocks scaling an autoscaled Deployment and asks separately before scaling to zero. A completed API request still needs confirmation from the rollout state. If the result is uncertain, check the current Deployment before sending any further command.
 

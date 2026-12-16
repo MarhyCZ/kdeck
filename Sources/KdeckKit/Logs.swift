@@ -3,6 +3,7 @@ import Foundation
 public struct LogEntry: Identifiable, Sendable, Hashable {
     public let id = UUID()
     public let timestamp, pod, container, message, original, severity: String
+    public let sourceUID: String?
     // Kubernetes timestamps are UTC with optional fractional seconds. Drop
     // the suffix so the whole second sorts before its fractional parts.
     public let timeKey: Substring
@@ -18,8 +19,9 @@ public struct LogEntry: Identifiable, Sendable, Hashable {
     public var clock: String { timestamp.count > 19 ? String(timestamp.dropFirst(11).prefix(8)) : timestamp }
     public init(
         timestamp: String, pod: String, container: String, message: String, original: String? = nil,
-        severity: String = ""
+        severity: String = "", sourceUID: String? = nil
     ) {
+        self.sourceUID = sourceUID
         self.timestamp = timestamp
         timeKey = Self.sortKey(timestamp)
         self.pod = pod
@@ -35,14 +37,14 @@ public struct LogEntry: Identifiable, Sendable, Hashable {
             message: entry.textPayload.text.or(entry.jsonPayload.message.text).or(entry.jsonPayload.pretty),
             original: entry.pretty, severity: entry.severity.text)
     }
-    public static func live(_ line: String, pod: String, container: String) -> Self {
+    public static func live(_ line: String, pod: String, container: String, sourceUID: String? = nil) -> Self {
         let parts = line.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false)
         let timed = parts.count == 2 && parts[0].contains("T")
         let raw = timed ? String(parts[1]) : line
         let json = raw.first == "{" ? try? JSON.parse(Data(raw.utf8)) : nil
         return Self(
             timestamp: timed ? String(parts[0]) : "", pod: pod, container: container,
-            message: json?.message.text.or(raw) ?? raw, original: raw, severity: json?.severity.text ?? "")
+            message: json?.message.text.or(raw) ?? raw, original: raw, severity: json?.severity.text ?? "", sourceUID: sourceUID)
     }
     public var cost: Int {
         original.utf8.count + message.utf8.count + pod.utf8.count + container.utf8.count + timestamp.utf8.count
@@ -90,18 +92,32 @@ public struct HistoryQuery: Sendable {
     public let binding: CloudBinding
     public let filter: String
     public let start, end: Date
+    private let stateful: StatefulHistoryScope?
+    private let selectedPod: String
+    private let selectedContainer: String
     public static func quote(_ s: String) -> String {
         String(decoding: (try? JSONEncoder().encode(s)) ?? Data(), as: UTF8.self).replacingOccurrences(
             of: "\\/", with: "/")
     }
     public init(
         _ binding: CloudBinding, namespace: String, labels: [String: String], allowNamespace: Bool = false,
-        pod: String = "", container: String = "", phrase: String, start: Date, end: Date
+        pod: String = "", container: String = "", phrase: String, start: Date, end: Date,
+        stateful: StatefulHistoryScope? = nil
     ) throws {
         guard binding.valid, !namespace.isEmpty, start < end else {
             throw Issue("Check the cloud connection, namespace and time range.")
         }
-        guard !labels.isEmpty || !pod.isEmpty || allowNamespace else {
+        self.stateful = stateful
+        selectedPod = pod
+        selectedContainer = container
+        let start = max(start, stateful?.created ?? start)
+        if let stateful {
+            guard stateful.valid, namespace == stateful.namespace, labels.isEmpty, !allowNamespace,
+                pod.isEmpty || stateful.accepts(pod)
+            else { throw Issue("Cannot establish StatefulSet scope. Refresh the workload and choose a Pod.") }
+            guard start < end else { throw Issue("This period ends before the StatefulSet was created.") }
+        }
+        guard stateful != nil || !labels.isEmpty || !pod.isEmpty || allowNamespace else {
             throw Issue("No stable workload labels. Explicitly select a namespace search to continue.")
         }
         self.binding = binding
@@ -118,6 +134,9 @@ public struct HistoryQuery: Sendable {
             let original = "labels." + q("k8s-pod/" + key) + "=" + q(value)
             let normalized = "labels." + q("k8s-pod/" + key.replacingOccurrences(of: ".", with: "_")) + "=" + q(value)
             terms.append(original == normalized ? original : "(" + original + " OR " + normalized + ")")
+        }
+        if let stateful, pod.isEmpty {
+            terms.append("resource.labels.pod_name =~ " + q(stateful.namePattern))
         }
         if !pod.isEmpty { terms.append("resource.labels.pod_name=" + q(pod)) }
         if !container.isEmpty { terms.append("resource.labels.container_name=" + q(container)) }
@@ -146,6 +165,18 @@ public struct HistoryQuery: Sendable {
                 "Cloud Logging denied access. Check Logs Viewer, API enablement and quota project permissions for \(binding.project)."
             )
         }
-        return (result.entries.list.map(LogEntry.init(cloud:)), result.nextPageToken.text)
+        let entries = result.entries.list.filter { row in
+            guard let stateful else { return true }
+            let labels = row.resource.labels
+            guard row.resource.type.text == "k8s_container",
+                labels.project_id.text == binding.project, labels.cluster_name.text == binding.cluster,
+                labels.location.text == binding.location, labels.namespace_name.text == stateful.namespace,
+                selectedPod.isEmpty || labels.pod_name.text == selectedPod,
+                selectedContainer.isEmpty || labels.container_name.text == selectedContainer,
+                stateful.accepts(labels.pod_name.text), let timestamp = metricDate(row.timestamp.text)
+            else { return false }
+            return timestamp >= start && timestamp < end
+        }
+        return (entries.map(LogEntry.init(cloud:)), result.nextPageToken.text)
     }
 }

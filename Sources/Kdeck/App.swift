@@ -348,17 +348,21 @@ struct WorkspaceContent: View {
                 } else {
                     ContentUnavailableView(
                         "This workload no longer exists", systemImage: "square.dashed",
-                        description: Text("Return to Workloads to choose another Deployment."))
+                        description: Text("Return to Workloads to choose another workload."))
                 }
                 Divider()
                 HStack(spacing: 8) {
-                    Circle().fill(space.demo ? Color.secondary : space.stale ? .orange : .green).frame(
+                    let sync = space.lastSync
+                    let waiting = space.stale || sync == nil
+                    Circle().fill(space.demo ? Color.secondary : waiting ? .orange : .green).frame(
                         width: 8, height: 8)
                     if space.demo {
                         Text("Sample data · No cluster connected")
-                    } else if let sync = space.lastSync {
-                        Text(space.stale ? "Stale · Last sync" : "Last sync")
+                    } else if let sync {
+                        Text(space.partial ? "Partial · Last sync" : space.stale ? "Stale · Last sync" : "Last sync")
                         Text(sync, style: .time)
+                    } else {
+                        Text(space.detailID != nil && space.page == .pods ? "Waiting for fresh Pod data" : "Waiting for fresh data")
                     }
                     Spacer()
                     if space.detailID == nil, let w = space.selectedWorkload {

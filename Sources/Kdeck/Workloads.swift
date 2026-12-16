@@ -17,6 +17,8 @@ extension Rollout {
         case .updating: "arrow.triangle.2.circlepath"
         case .complete: "checkmark.circle.fill"
         case .paused: "pause.circle.fill"
+        case .partitioned: "square.split.2x1"
+        case .onDelete: "hand.raised"
         case .zero: "minus.circle"
         case .unknown: "questionmark.circle"
         }
@@ -24,6 +26,15 @@ extension Rollout {
 }
 
 extension Workload {
+
+    var spokenName: String { "\(kind.rawValue) \(name) in \(namespace)" }
+
+    func readinessHelp(covered: Bool) -> String {
+        let reported = "Controller reports \(ready) of \(desired) replicas ready."
+        guard covered else { return reported + " Pod data is incomplete." }
+        guard !readinessConfirmed && ready == desired else { return reported }
+        return reported + " Observed Pod status differs. Check Pods for details."
+    }
 
     var shortImage: String {
         raw.spec.template.spec.containers.list.map {
@@ -41,6 +52,17 @@ struct RolloutLabel: View {
             Image(systemName: state.symbol).foregroundStyle(state.tint)
         }
         .fontWeight(.medium)
+    }
+}
+
+private struct ResponsiveLabel: LabelStyle {
+    let compact: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if compact {
+            Label(configuration).labelStyle(.iconOnly)
+        } else {
+            Label(configuration).labelStyle(.titleAndIcon)
+        }
     }
 }
 
@@ -66,37 +88,24 @@ struct Overview: View {
     @State private var hovered = WorkloadHover()
     @State private var compact = false
     @FocusState private var focus: Bool
-    private var filtered: [Workload] {
-        space.workloads.filter { w in
-            (space.filter.isEmpty
-                || [w.name, w.images, w.namespace].contains { $0.localizedCaseInsensitiveContains(space.filter) })
-                && (space.status == "All rollouts" || space.status == w.state.rawValue)
-        }.sorted(using: space.workloadSort)
-    }
     private var summary: some View {
-        let all = space.workloads
-        let stalled = all.filter { $0.state == .stalled }.count
-        let unready = all.flatMap(\.pods).filter { !$0.ready }.count
-        let ready = all.reduce(0) { $0 + $1.ready }
-        let desired = all.reduce(0) { $0 + $1.desired }
+        let totals = space.summary
         return HStack(spacing: Space.lg) {
+            Stat(title: "Workloads", value: totals.workloads, icon: "square.3.layers.3d")
             Stat(
-                title: "Deployments", value: space.stale ? "\(all.count) visible" : "\(all.count)",
-                icon: "square.3.layers.3d")
+                title: "Replicas ready", value: totals.replicas, icon: "square.stack.3d.up",
+                color: totals.allReady ? .green : .secondary)
             Stat(
-                title: "Replicas ready", value: "\(ready) of \(desired)", icon: "square.stack.3d.up",
-                color: ready == desired && desired > 0 ? .green : .secondary)
+                title: "Needs attention", value: totals.attention, icon: "exclamationmark.triangle",
+                color: totals.hasIssues ? .red : .secondary)
             Stat(
-                title: "Stalled rollouts", value: "\(stalled)", icon: "exclamationmark.triangle",
-                color: stalled == 0 ? .secondary : .red)
-            Stat(
-                title: "Unready Pods", value: space.coverage ? "\(unready)" : "—", icon: "cube",
-                color: unready == 0 ? .secondary : .orange)
+                title: "Unready Pods", value: totals.unready, icon: "cube",
+                color: totals.hasUnready ? .orange : .secondary)
         }
     }
     var body: some View {
-        let rows = filtered
-        let all = space.workloads
+        let rows = space.filteredWorkloads
+        let all = space.scopedWorkloads
         VStack(spacing: 0) {
             VStack(spacing: Space.xl) {
                 summary.gridProbe("summary", area: "overview")
@@ -114,17 +123,24 @@ struct Overview: View {
                         }
                     }.padding(Space.sm).background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 8)).frame(
                         maxWidth: 360)
+                    Picker("Kind", selection: $space.kindFilter) {
+                        Text("All kinds").tag(nil as WorkloadKind?)
+                        ForEach(WorkloadKind.allCases, id: \.self) { kind in
+                            Text(kind.plural).tag(Optional(kind))
+                        }
+                    }.labelsHidden().frame(width: 140).help("Filter by workload kind")
                     Picker("Rollout", selection: $space.status) {
                         Text("All rollouts").tag("All rollouts")
                         ForEach(Rollout.allCases, id: \.self) { state in Text(state.rawValue).tag(state.rawValue) }
-                    }.labelsHidden().frame(width: 152)
+                    }.labelsHidden().frame(width: 140).help("Filter by rollout state")
                     Spacer(minLength: Space.xs)
                     Text("\(rows.count) of \(all.count)").foregroundStyle(.secondary).monospacedDigit()
                     Button("Nodes", systemImage: "server.rack") { space.showingNodes = true }
-                        .help("Show usage across all nodes (⇧⌘N)")
+                        .labelStyle(ResponsiveLabel(compact: compact)).help("Show usage across all nodes (⇧⌘N)")
                     Button("Show Logs", systemImage: "text.alignleft") {
                         if let w = space.selectedWorkload { space.open(w, tab: .logs) }
                     }
+                    .labelStyle(ResponsiveLabel(compact: compact))
                     .disabled(space.selectedWorkload == nil || !rows.contains { $0.id == space.selected })
                     .help("Show logs for the selected workload (⌘L)")
                 }.gridProbe("filters", area: "overview")
@@ -136,36 +152,45 @@ struct Overview: View {
                         cell(w) {
                             HStack(spacing: Space.sm) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(w.name).fontWeight(.semibold).lineLimit(1)
+                                    Text(w.name).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
                                         .foregroundStyle(
                                             hovered.id == w.id && space.selected != w.id ? Color.accentColor : .primary)
-                                    if space.scope.showsNamespaces {
-                                        Text(w.namespace).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                            .truncationMode(.middle)
-                                    }
+                                    HStack(spacing: Space.xs) {
+                                        Text(w.namespace).lineLimit(1).truncationMode(.middle)
+                                        Text("· " + w.kind.rawValue).fixedSize()
+                                    }.font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 0)
                                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
                                     .opacity(hovered.id == w.id ? 1 : 0)
                             }
-                        }.help("Open \(w.namespace) / \(w.name)\n\(w.images)")
+                        }.help("Open \(w.namespace) / \(w.kind.rawValue) / \(w.name)\n\(w.images)")
                     }.width(min: 128, ideal: 200)
                     TableColumn("Ready", value: \.ready) { w in
+                        let covered = space.coverage(for: w)
+                        let hint = w.readinessHelp(covered: covered)
                         cell(w) {
                             HStack(spacing: Space.sm) {
-                                ProgressView(value: min(Double(w.ready) / Double(max(w.desired, 1)), 1))
-                                    .progressViewStyle(.linear).tint(w.ready >= w.desired ? .green : .orange)
-                                    .frame(maxWidth: 72)
+                                if w.desired == 0 {
+                                    Capsule().fill(.quaternary).frame(maxWidth: 72).frame(height: 8)
+                                        .accessibilityHidden(true)
+                                } else {
+                                    ProgressView(value: min(Double(w.ready) / Double(w.desired), 1))
+                                        .progressViewStyle(.linear)
+                                        .tint(!covered ? Color.secondary : w.readinessConfirmed ? .green : .orange)
+                                        .frame(maxWidth: 72).accessibilityHidden(true)
+                                }
                                 Text("\(w.ready) / \(w.desired)").monospacedDigit().lineLimit(1)
+                                    .accessibilityLabel(hint)
                             }
-                        }
+                        }.help(hint)
                     }.width(min: 96, ideal: 136)
                     TableColumn("Rollout", value: \.rank) { w in
                         cell(w) { RolloutLabel(state: w.state) }.help(w.reason)
                     }.width(min: 116, ideal: 140)
                     TableColumn("Restarts", value: \.restarts) { w in
                         cell(w) {
-                            Text(space.coverage(in: w.namespace) ? "\(w.restarts)" : "—")
+                            Text(space.coverage(for: w) ? "\(w.restarts)" : "—")
                                 .monospacedDigit().foregroundStyle(w.restarts > 2 ? Color.orange : .secondary)
                         }
                     }.width(72)
@@ -181,8 +206,8 @@ struct Overview: View {
                     TableColumn("Logs") { w in
                         Button("Show Logs", systemImage: "text.alignleft") { space.open(w, tab: .logs) }
                             .buttonStyle(.borderless).labelStyle(.iconOnly).accessibilityLabel(
-                                "Show logs for " + w.namespace + " / " + w.name
-                            ).help("Show logs for " + w.name)
+                                "Show logs for " + w.spokenName
+                            ).help("Show logs for " + w.spokenName)
                             .pointerStyle(.link)
                     }.width(44)
                 } rows: {
@@ -215,18 +240,17 @@ struct Overview: View {
                             Label(
                                 space.stale
                                     ? "Workloads unavailable"
-                                    : all.isEmpty
+                                    : all.isEmpty && space.kindFilter == nil
                                         ? (space.scope.showsNamespaces
-                                            ? "No Deployments in these namespaces" : "No Deployments in this namespace")
+                                            ? "No workloads in these namespaces" : "No workloads in this namespace")
                                         : "No matches",
                                 systemImage: "square.stack.3d.up.slash")
                         } actions: {
-                            if all.isEmpty {
+                            if all.isEmpty && space.kindFilter == nil {
                                 Button("Choose Namespaces") { space.showNamespace = true }
                             } else {
                                 Button("Clear Filter") {
-                                    space.filter = ""
-                                    space.status = "All rollouts"
+                                    space.clearFilters()
                                 }
                             }
                         }
@@ -235,7 +259,7 @@ struct Overview: View {
             }
         }
         .onGeometryChange(for: Bool.self) {
-            $0.size.width < 768
+            $0.size.width < 886
         } action: {
             compact = $0
         }
@@ -252,7 +276,7 @@ struct Overview: View {
         } label: {
             label().frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).contentShape(Rectangle())
         }.buttonStyle(.plain).pointerStyle(.link).allowsWindowActivationEvents()
-            .accessibilityHint("Show health for " + work.name)
+            .accessibilityHint("Show health for " + work.spokenName)
     }
 }
 
@@ -262,10 +286,14 @@ struct Detail: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Space.lg) {
-                ViewThatFits(in: .horizontal) {
-                    Label(work.namespace + " / Deployment", systemImage: "square.3.layers.3d").fixedSize()
-                    Label(work.namespace, systemImage: "square.3.layers.3d").lineLimit(1).truncationMode(.middle)
-                }.layoutPriority(1).help(work.namespace + " / " + work.name)
+                Label {
+                    HStack(spacing: Space.xs) {
+                        Text(work.namespace).lineLimit(1).truncationMode(.middle)
+                        Text("/ " + work.kind.rawValue).fixedSize()
+                    }
+                } icon: {
+                    Image(systemName: "square.3.layers.3d")
+                }.layoutPriority(1).help(work.spokenName).accessibilityLabel(work.spokenName)
                 Divider().frame(height: 16)
                 RolloutLabel(state: work.state)
                 Text("\(work.ready) of \(work.desired) ready").monospacedDigit().fixedSize()
@@ -273,12 +301,16 @@ struct Detail: View {
                 Label(work.shortImage, systemImage: "shippingbox").foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle).help(work.images)
                 Spacer(minLength: 0)
-                Menu("Actions") {
-                    Button("Restart Rollout…") { space.action = .restart }.disabled(
-                        !work.restartable)
-                    Button("Scale…") { space.action = .scale }
-                }.fixedSize().disabled(space.stale || space.demo).help(
-                    space.demo ? "Sample data is read-only" : "Review a rollout restart or scale change")
+                if work.kind == .statefulSet {
+                    Label("Read-only", systemImage: "lock").foregroundStyle(.secondary).fixedSize()
+                } else {
+                    Menu("Actions") {
+                        Button("Restart Rollout…") { space.action = .restart }.disabled(
+                            !work.restartable)
+                        Button("Scale…") { space.action = .scale }
+                    }.fixedSize().disabled(space.stale || space.demo).help(
+                        space.demo ? "Sample data is read-only" : "Review a rollout restart or scale change")
+                }
             }.gridProbe("identity", area: "detail").padding(.horizontal, Space.margin).padding(.vertical, Space.md)
                 .gridArea("detail")
             if !space.outcome.isEmpty { Notice(text: space.outcome) { space.outcome = "" } }
@@ -296,7 +328,7 @@ private struct WorkloadPage: View {
     @State private var visitedPods = false
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // Keep the native selection list and its scroll position for this Deployment.
+            // Keep the native selection list and its scroll position for this workload.
             if visitedPods {
                 Pods(space: space, work: work)
                     .opacity(presented == .pods ? 1 : 0)
@@ -308,7 +340,7 @@ private struct WorkloadPage: View {
             case .pods: EmptyView()
             case .logs: LogsView(space: space, work: work, logs: space.logs)
             case .rollouts: Revisions(space: space, work: work)
-            case .events: Events(space: space, work: work)
+            case .events: Events(space: space, work: work).id(work.eventUIDs).id(space.epoch)
             case nil: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

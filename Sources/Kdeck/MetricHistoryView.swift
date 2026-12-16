@@ -342,7 +342,7 @@ struct MetricHistoryView: View {
     }
 
     private var sourceOptions: some View {
-        HistorySources(nodes: target == .nodes, names: result?.sources.keys.sorted() ?? [], source: $source)
+        HistorySources(nodes: target == .nodes, names: result?.sources.keys.sorted { $0.compare($1, options: .numeric) == .orderedAscending } ?? [], source: $source)
     }
 
     private func load(_ request: HistoryRequest) async {
@@ -460,7 +460,10 @@ private struct HistoryPlots: View {
         #if os(macOS)
             .gridProbe("historyPlots", area: "historyPanel")
         #endif
-        if target != .nodes {
+        if case .statefulSet = target {
+            Text("History follows numbered Pod names, including replacements and removed replicas.")
+                .font(.caption).foregroundStyle(.secondary)
+        } else if target != .nodes {
             Text("Pod history covers retained ReplicaSets only.").font(.caption).foregroundStyle(.secondary)
             if !markers.isEmpty {
                 Text(
@@ -639,7 +642,12 @@ nonisolated struct SampleMetrics: MetricsHistoryProvider {
 
     func history(_ query: MetricsQuery) async throws -> MetricsHistory {
         let nodes = query.target == .nodes
-        let names = nodes ? Self.names : (pods.isEmpty ? ["previous-worker"] : pods)
+        let names: [String]
+        if case .statefulSet(let set) = query.target {
+            names = pods.isEmpty ? [set.name + "-0"] : pods
+        } else {
+            names = nodes ? Self.names : (pods.isEmpty ? ["previous-worker"] : pods)
+        }
         var sources = [String: MetricsHistory.Series]()
         for (index, name) in names.enumerated() {
             var values = MetricsHistory.Series()

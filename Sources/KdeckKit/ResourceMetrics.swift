@@ -65,6 +65,7 @@ public enum ResourceSeries: String, Sendable, CaseIterable {
 
 public enum MetricsTarget: Hashable, Sendable {
     case nodes
+    case statefulSet(StatefulHistoryScope)
     case deployment(namespace: String, name: String, uid: String, revisions: [Revision])
 
     public struct Revision: Hashable, Sendable {
@@ -91,8 +92,12 @@ public enum MetricsTarget: Hashable, Sendable {
         }
     }
     public init(_ work: Workload) {
+        if let scope = StatefulHistoryScope(work) {
+            self = .statefulSet(scope)
+            return
+        }
         self = .deployment(
-            namespace: work.namespace, name: work.name, uid: work.id,
+            namespace: work.namespace, name: work.name, uid: work.raw.uid,
             revisions: work.sets.map { set in
                 var observed = [String: Date]()
                 if set.title.count >= 58 {
