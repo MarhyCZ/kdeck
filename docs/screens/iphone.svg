@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1164" height="728" viewBox="0 0 1164 728" role="img" aria-labelledby="title description">
+<title id="title">kdeck on iPhone · proposed compact layouts</title><desc id="description">Choose a workload in prod-eu, look through current logs for checkout, and review a rollout restart with the cluster and namespace visible.</desc>
+<rect x="0" y="0" width="1164" height="728" rx="20" fill="#10141a" stroke="none"/>
+<g transform="translate(20 16)">
+<rect x="0" y="0" width="356" height="696" rx="38" fill="#191d24" stroke="#414b58"/>
+<rect x="119" y="11" width="118" height="28" rx="16" fill="#080a0e" stroke="none"/>
+<text x="31" y="32" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="#f3f5f8">11:46</text>
+<rect x="293" y="22" width="22" height="10" rx="3" fill="none" stroke="#aab4c3"/>
+<rect x="295" y="24" width="17" height="6" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="317" y="25" width="2" height="4" rx="1" fill="#aab4c3" stroke="none"/>
+<rect x="266" y="29" width="3" height="3" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="271" y="27" width="3" height="5" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="276" y="25" width="3" height="7" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="281" y="23" width="3" height="9" rx="1" fill="#f3f5f8" stroke="none"/>
+<text x="21" y="77" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#f3f5f8">Workloads</text>
+<path transform="translate(309 59)" d="M14 4A8 8 0 1 0 15 11 M14 0v5H9" stroke="#78b9ff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="26" cy="107" r="4" fill="#74dfaa"/>
+<text x="39" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">prod-eu</text>
+<text x="105" y="112" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#8e9bad">/</text>
+<text x="122" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">orders</text>
+<path transform="translate(174 104)" d="M0 0l4 4 4-4" stroke="#aab4c3" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="333" y="111" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">Synced just now</text>
+<rect x="20" y="136" width="316" height="30" rx="8" fill="#11161d" stroke="#404958"/>
+<path transform="translate(31 145)" d="M11 5.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0 M10 10l4 4" stroke="#aab4c3" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="156" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#8e9bad">Filter workloads</text>
+<text x="21" y="200" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">8 Deployments</text>
+<text x="333" y="200" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="end" fill="#aab4c3">15 of 17 ready</text>
+<rect x="21" y="216" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="241" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">checkout</text>
+<text x="22" y="264" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">2 of 3 ready   ·   12 restarts</text>
+<text x="312" y="241" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#ff908a">Stalled</text>
+<path transform="translate(325 242)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="288" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="313" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">payments</text>
+<text x="22" y="336" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">1 of 2 ready   ·   0 restarts</text>
+<text x="312" y="313" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#78b9ff">Updating</text>
+<path transform="translate(325 314)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="360" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="385" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">invoice-worker</text>
+<text x="22" y="408" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">0 of 0 ready</text>
+<text x="312" y="385" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#aab4c3">Scaled to Zero</text>
+<path transform="translate(325 386)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="432" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="457" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">catalog</text>
+<text x="22" y="480" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">3 of 3 ready   ·   0 restarts</text>
+<text x="312" y="457" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#74dfaa">Complete</text>
+<path transform="translate(325 458)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="504" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="529" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">notifications</text>
+<text x="22" y="552" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">2 of 2 ready   ·   1 restart</text>
+<text x="312" y="529" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#74dfaa">Complete</text>
+<path transform="translate(325 530)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="576" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="601" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">orders-api</text>
+<text x="22" y="624" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#aab4c3">4 of 4 ready   ·   0 restarts</text>
+<text x="312" y="601" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="end" fill="#74dfaa">Complete</text>
+<path transform="translate(325 602)" d="M0 0l5 5-5 5" stroke="#8e9bad" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="118" y="681" width="120" height="4" rx="2" fill="#d7dce3" stroke="none"/>
+</g>
+<g transform="translate(404 16)">
+<rect x="0" y="0" width="356" height="696" rx="38" fill="#191d24" stroke="#414b58"/>
+<rect x="119" y="11" width="118" height="28" rx="16" fill="#080a0e" stroke="none"/>
+<text x="31" y="32" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="#f3f5f8">11:46</text>
+<rect x="293" y="22" width="22" height="10" rx="3" fill="none" stroke="#aab4c3"/>
+<rect x="295" y="24" width="17" height="6" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="317" y="25" width="2" height="4" rx="1" fill="#aab4c3" stroke="none"/>
+<rect x="266" y="29" width="3" height="3" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="271" y="27" width="3" height="5" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="276" y="25" width="3" height="7" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="281" y="23" width="3" height="9" rx="1" fill="#f3f5f8" stroke="none"/>
+<path transform="translate(20 61)" d="M7 0L0 7l7 7" stroke="#78b9ff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="74" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start" fill="#78b9ff">Workloads</text>
+<text x="179" y="74" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#f3f5f8">checkout</text>
+<circle cx="309" cy="68" r="1.8" fill="#78b9ff"/>
+<circle cx="316" cy="68" r="1.8" fill="#78b9ff"/>
+<circle cx="323" cy="68" r="1.8" fill="#78b9ff"/>
+<rect x="299" y="52" width="34" height="32" rx="16" fill="none" stroke="#424e5b"/>
+<circle cx="26" cy="107" r="4" fill="#74dfaa"/>
+<text x="39" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">prod-eu</text>
+<text x="105" y="112" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#8e9bad">/</text>
+<text x="122" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">orders</text>
+<path transform="translate(174 104)" d="M0 0l4 4 4-4" stroke="#aab4c3" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="333" y="111" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">Synced just now</text>
+<text x="21" y="149" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" fill="#f3f5f8">2 of 3 ready</text>
+<text x="334" y="149" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="end" fill="#ff908a">Stalled</text>
+<rect x="21" y="168" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="21" y="197" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">Health</text>
+<text x="91" y="197" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">Pods</text>
+<text x="153" y="197" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="#78b9ff">Logs</text>
+<text x="215" y="197" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">Rollouts</text>
+<text x="289" y="197" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">Events</text>
+<rect x="21" y="211" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<rect x="146" y="209" width="46" height="3" rx="1.5" fill="#78b9ff" stroke="none"/>
+<rect x="20" y="228" width="314" height="32" rx="9" fill="#292f38" stroke="none"/>
+<rect x="22" y="230" width="155" height="28" rx="8" fill="#505967" stroke="none"/>
+<text x="98" y="249" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#f3f5f8">Live</text>
+<text x="253" y="249" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="middle" fill="#aab4c3">History</text>
+<rect x="20" y="274" width="218" height="30" rx="8" fill="#11161d" stroke="#404958"/>
+<path transform="translate(31 283)" d="M11 5.5a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0 M10 10l4 4" stroke="#aab4c3" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="294" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#f3f5f8">timeout</text>
+<rect x="246" y="274" width="88" height="30" rx="8" fill="#292f38" stroke="#404958"/>
+<text x="258" y="294" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start" fill="#f3f5f8">Filters</text>
+<path transform="translate(313 287)" d="M0 0l4 4 4-4" stroke="#aab4c3" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="21" y="327" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="348" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">11:46:05 UTC</text>
+<text x="333" y="348" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">checkout-…-q4xt2 / api</text>
+<text x="22" y="373" font-family="Menlo, Monaco, monospace" font-size="14" font-weight="400" text-anchor="start" fill="#f3f5f8">Payment gateway timeout</text>
+<text x="22" y="394" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">Request 7ba1   ·   attempt 3</text>
+<rect x="21" y="417" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="438" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">11:46:02 UTC</text>
+<text x="333" y="438" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">checkout-…-d98pw / api</text>
+<text x="22" y="463" font-family="Menlo, Monaco, monospace" font-size="14" font-weight="400" text-anchor="start" fill="#f3f5f8">Upstream timeout after 5s</text>
+<text x="22" y="484" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">Request a102   ·   attempt 2</text>
+<rect x="21" y="507" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="22" y="528" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">11:45:59 UTC</text>
+<text x="333" y="528" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">checkout-…-q4xt2 / api</text>
+<text x="22" y="553" font-family="Menlo, Monaco, monospace" font-size="14" font-weight="400" text-anchor="start" fill="#f3f5f8">Payment gateway timeout</text>
+<text x="22" y="574" font-family="Menlo, Monaco, monospace" font-size="12" font-weight="400" text-anchor="start" fill="#aab4c3">Request 7ba1   ·   attempt 2</text>
+<rect x="21" y="597" width="313" height="1" rx="0" fill="#343b46" stroke="none"/>
+<circle cx="26" cy="632" r="4" fill="#74dfaa"/>
+<text x="40" y="637" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#aab4c3">3 streams connected</text>
+<text x="331" y="637" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="end" fill="#78b9ff">Pause</text>
+<rect x="118" y="681" width="120" height="4" rx="2" fill="#d7dce3" stroke="none"/>
+</g>
+<g transform="translate(788 16)">
+<rect x="0" y="0" width="356" height="696" rx="38" fill="#191d24" stroke="#414b58"/>
+<rect x="119" y="11" width="118" height="28" rx="16" fill="#080a0e" stroke="none"/>
+<text x="31" y="32" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="#f3f5f8">11:48</text>
+<rect x="293" y="22" width="22" height="10" rx="3" fill="none" stroke="#aab4c3"/>
+<rect x="295" y="24" width="17" height="6" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="317" y="25" width="2" height="4" rx="1" fill="#aab4c3" stroke="none"/>
+<rect x="266" y="29" width="3" height="3" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="271" y="27" width="3" height="5" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="276" y="25" width="3" height="7" rx="1" fill="#f3f5f8" stroke="none"/>
+<rect x="281" y="23" width="3" height="9" rx="1" fill="#f3f5f8" stroke="none"/>
+<path transform="translate(20 61)" d="M7 0L0 7l7 7" stroke="#78b9ff" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="74" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start" fill="#78b9ff">Workloads</text>
+<text x="179" y="74" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#f3f5f8">checkout</text>
+<circle cx="309" cy="68" r="1.8" fill="#78b9ff"/>
+<circle cx="316" cy="68" r="1.8" fill="#78b9ff"/>
+<circle cx="323" cy="68" r="1.8" fill="#78b9ff"/>
+<rect x="299" y="52" width="34" height="32" rx="16" fill="none" stroke="#424e5b"/>
+<circle cx="26" cy="107" r="4" fill="#74dfaa"/>
+<text x="39" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">prod-eu</text>
+<text x="105" y="112" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#8e9bad">/</text>
+<text x="122" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="600" text-anchor="start" fill="#f3f5f8">orders</text>
+<path transform="translate(174 104)" d="M0 0l4 4 4-4" stroke="#aab4c3" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="333" y="111" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="end" fill="#aab4c3">Synced just now</text>
+<rect x="1" y="126" width="354" height="533" rx="24" fill="#242b35" stroke="none"/>
+<rect x="151" y="137" width="54" height="4" rx="2" fill="#626e7f" stroke="none"/>
+<text x="23" y="174" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start" fill="#78b9ff">Cancel</text>
+<text x="23" y="218" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#f3f5f8">Restart Rollout?</text>
+<text x="23" y="249" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#aab4c3">Kubernetes will replace the Pods in this</text>
+<text x="23" y="270" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#aab4c3">Deployment using its rollout strategy.</text>
+<rect x="20" y="295" width="316" height="214" rx="13" fill="#181e26" stroke="none"/>
+<text x="34" y="322" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#aab4c3">Cluster</text>
+<text x="321" y="322" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="end" fill="#f3f5f8">prod-eu</text>
+<rect x="34" y="338" width="286" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="34" y="364" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#aab4c3">Namespace</text>
+<text x="321" y="364" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="end" fill="#f3f5f8">orders</text>
+<rect x="34" y="380" width="286" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="34" y="406" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#aab4c3">Deployment</text>
+<text x="321" y="406" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="end" fill="#f3f5f8">checkout</text>
+<rect x="34" y="422" width="286" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="34" y="448" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#aab4c3">Account</text>
+<text x="321" y="448" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="end" fill="#f3f5f8">ops@example.com</text>
+<rect x="34" y="464" width="286" height="1" rx="0" fill="#343b46" stroke="none"/>
+<text x="34" y="490" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#aab4c3">Ready</text>
+<text x="321" y="490" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="end" fill="#f3f5f8">2 of 3</text>
+<text x="22" y="541" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#ffca75">The rollout is stalled. A restart may</text>
+<text x="22" y="561" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start" fill="#ffca75">leave fewer replicas available.</text>
+<rect x="20" y="590" width="316" height="46" rx="13" fill="#246fc5" stroke="none"/>
+<text x="178" y="619" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="middle" fill="#fff">Restart Rollout</text>
+<rect x="118" y="681" width="120" height="4" rx="2" fill="#d7dce3" stroke="none"/>
+</g>
+</svg>

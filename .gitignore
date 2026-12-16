@@ -1,0 +1,37 @@
+# Private reference captures can contain account identifiers and production logs.
+/ecs-screenshots/
+/docs/screens/*.png
+/shots/
+
+# Local credentials and signing files
+.env*
+.kube/
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+client_secret*.json
+client_*.apps.googleusercontent.com.plist
+GoogleService-Info.plist
+*.key
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+
+# Local development tools and installed skills
+/.agents/
+/.claude/
+/.codex/
+/skills-lock.json
+
+# Swift, Xcode and generated app resources
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+!/iOS/kdeck.xcodeproj/
+/iOS/kdeck.xcodeproj/project.xcworkspace/
+xcuserdata/
+.DS_Store
+/dist/
+/Resources/

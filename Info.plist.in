@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.michal.kdeck</string>
+<key>GoogleClientID</key><string>437544489994-0bf7bonmhh5vtnfldliasj0aigc35rq5.apps.googleusercontent.com</string>
+<key>CFBundleName</key><string>kdeck</string>
+<key>CFBundleDisplayName</key><string>kdeck</string>
+<key>CFBundleExecutable</key><string>kdeck</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.2</string>
+<key>CFBundleVersion</key><string>__BUILD__</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+<key>NSLocalNetworkUsageDescription</key><string>Connect to Kubernetes clusters you choose on your local network.</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>

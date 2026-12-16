@@ -1,0 +1,336 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AAAAAAAAAAAAAAAAAAAAAA10 /* ../Sources/Kdeck/LogModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAF /* ../Sources/Kdeck/LogModel.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA12 /* ../Sources/Kdeck/Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA11 /* ../Sources/Kdeck/Workspace.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA14 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA13 /* Assets.xcassets */; };
+		AAAAAAAAAAAAAAAAAAAAAA20 /* libKdeckKit.a in Frameworks */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA1A /* libKdeckKit.a */; };
+		AAAAAAAAAAAAAAAAAAAAAAA2 /* App/PhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA1 /* App/PhoneApp.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAA4 /* App/PhoneDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA3 /* App/PhoneDetail.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAA6 /* App/PhoneLogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA5 /* App/PhoneLogs.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/ActionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */; };
+		BAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/MetricHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */; };
+		CAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/NodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAAA /* ../Sources/Kdeck/Connections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAAC /* ../Sources/Kdeck/Demo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAAE /* ../Sources/Kdeck/GoogleConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		90F16E2430D19AF100F5E2BF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AAAAAAAAAAAAAAAAAAAAAA27 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AAAAAAAAAAAAAAAAAAAAAA1E;
+			remoteInfo = KdeckKit;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AAAAAAAAAAAAAAAAAAAAAA11 /* ../Sources/Kdeck/Workspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/Workspace.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA13 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA15 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA16 /* kdeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = kdeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAAAAAAAAAAAAAAAAAAAAA1A /* libKdeckKit.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libKdeckKit.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAAAAAAAAAAAAAAAAAAAAAA1 /* App/PhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/PhoneApp.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA3 /* App/PhoneDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/PhoneDetail.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA5 /* App/PhoneLogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/PhoneLogs.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/ActionSheet.swift; sourceTree = "<group>"; };
+		BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/MetricHistoryView.swift; sourceTree = "<group>"; };
+		CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/NodesView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/Connections.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/Demo.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/GoogleConnect.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAF /* ../Sources/Kdeck/LogModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../Sources/Kdeck/LogModel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AAAAAAAAAAAAAAAAAAAAAA18 /* ../Sources/KdeckKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ../Sources/KdeckKit;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA22 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAAAAAAAAAAAAAAAAAAAA20 /* libKdeckKit.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AAAAAAAAAAAAAAAAAAAAAA17 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/ActionSheet.swift */,
+				BAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/MetricHistoryView.swift */,
+				CAAAAAAAAAAAAAAAAAAAAAA7 /* ../Sources/Kdeck/NodesView.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAA9 /* ../Sources/Kdeck/Connections.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAAB /* ../Sources/Kdeck/Demo.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAAD /* ../Sources/Kdeck/GoogleConnect.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAAF /* ../Sources/Kdeck/LogModel.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA11 /* ../Sources/Kdeck/Workspace.swift */,
+			);
+			name = Shared;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA19 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAA16 /* kdeck.app */,
+				AAAAAAAAAAAAAAAAAAAAAA1A /* libKdeckKit.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA1B /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA1 /* App/PhoneApp.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAA3 /* App/PhoneDetail.swift */,
+				AAAAAAAAAAAAAAAAAAAAAAA5 /* App/PhoneLogs.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA17 /* Shared */,
+				AAAAAAAAAAAAAAAAAAAAAA18 /* ../Sources/KdeckKit */,
+				AAAAAAAAAAAAAAAAAAAAAA13 /* Assets.xcassets */,
+				AAAAAAAAAAAAAAAAAAAAAA15 /* Info.plist */,
+				AAAAAAAAAAAAAAAAAAAAAA19 /* Products */,
+			);
+			name = Root;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AAAAAAAAAAAAAAAAAAAAAA1E /* KdeckKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA1D /* Build configuration list for PBXNativeTarget "KdeckKit" */;
+			buildPhases = (
+				AAAAAAAAAAAAAAAAAAAAAA1C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AAAAAAAAAAAAAAAAAAAAAA18 /* ../Sources/KdeckKit */,
+			);
+			name = KdeckKit;
+			productName = KdeckKit;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA1A /* libKdeckKit.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA25 /* kdeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA24 /* Build configuration list for PBXNativeTarget "kdeck" */;
+			buildPhases = (
+				AAAAAAAAAAAAAAAAAAAAAA21 /* Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA22 /* Frameworks */,
+				AAAAAAAAAAAAAAAAAAAAAA23 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AAAAAAAAAAAAAAAAAAAAAA1F /* PBXTargetDependency */,
+			);
+			name = kdeck;
+			productName = kdeck;
+			productReference = AAAAAAAAAAAAAAAAAAAAAA16 /* kdeck.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AAAAAAAAAAAAAAAAAAAAAA27 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+			};
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA26 /* Build configuration list for PBXProject "kdeck" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AAAAAAAAAAAAAAAAAAAAAA1B /* Root */;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AAAAAAAAAAAAAAAAAAAAAA19 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AAAAAAAAAAAAAAAAAAAAAA25 /* kdeck */,
+				AAAAAAAAAAAAAAAAAAAAAA1E /* KdeckKit */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA23 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAAAAAAAAAAAAAAAAAAAA14 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA1C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA21 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAAAAAAAAAAAAAAAAAAAAA2 /* App/PhoneApp.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAA4 /* App/PhoneDetail.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAA6 /* App/PhoneLogs.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/ActionSheet.swift in Sources */,
+				BAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/MetricHistoryView.swift in Sources */,
+				CAAAAAAAAAAAAAAAAAAAAAA8 /* ../Sources/Kdeck/NodesView.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAAA /* ../Sources/Kdeck/Connections.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAAC /* ../Sources/Kdeck/Demo.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAAAE /* ../Sources/Kdeck/GoogleConnect.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA10 /* ../Sources/Kdeck/LogModel.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA12 /* ../Sources/Kdeck/Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AAAAAAAAAAAAAAAAAAAAAA1F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AAAAAAAAAAAAAAAAAAAAAA1E /* KdeckKit */;
+			targetProxy = 90F16E2430D19AF100F5E2BF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AAAAAAAAAAAAAAAAAAAAAA28 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA29 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = FBWNLT2RLU;
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michal.kdeck;
+				PRODUCT_MODULE_NAME = KdeckPhone;
+				PRODUCT_NAME = kdeck;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = FBWNLT2RLU;
+				INFOPLIST_FILE = Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.michal.kdeck;
+				PRODUCT_MODULE_NAME = KdeckPhone;
+				PRODUCT_NAME = kdeck;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				PRODUCT_NAME = KdeckKit;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				PRODUCT_NAME = KdeckKit;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AAAAAAAAAAAAAAAAAAAAAA1D /* Build configuration list for PBXNativeTarget "KdeckKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAAAAAAAAA2C /* Debug */,
+				AAAAAAAAAAAAAAAAAAAAAA2D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA24 /* Build configuration list for PBXNativeTarget "kdeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAAAAAAAAA2A /* Debug */,
+				AAAAAAAAAAAAAAAAAAAAAA2B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA26 /* Build configuration list for PBXProject "kdeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAAAAAAAAA28 /* Debug */,
+				AAAAAAAAAAAAAAAAAAAAAA29 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AAAAAAAAAAAAAAAAAAAAAA27 /* Project object */;
+}
